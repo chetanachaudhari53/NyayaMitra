@@ -1,0 +1,22 @@
+### Requires a valid JWT cookie named `token` in the client.
+
+### 1) Summarize text
+POST http://localhost:3000/nlp/summarize
+Content-Type: application/json
+Cookie: token=REPLACE_ME
+
+{
+  "text": "This is a sample agreement where Alice leases a house to Bob for one year starting 2024-01-01.",
+  "language": "en",
+  "maxSentences": 3
+}
+
+### 2) Extract entities
+POST http://localhost:3000/nlp/entities
+Content-Type: application/json
+Cookie: token=REPLACE_ME
+
+{
+  "text": "On 12/12/2024, Company X agreed under Section 420 of IPC to pay Rs. 1,00,000 to Y.",
+  "language": "en"
+}

@@ -1,0 +1,95 @@
+var express = require('express');
+var router = express.Router();
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
+const User = require('../models/User');
+
+const JWT_SECRET = 'NyayaMitra_secret';
+
+function getTokenFromReq(req) {
+  const header = req.headers['authorization'];
+  if (header && header.startsWith('Bearer ')) return header.replace('Bearer ', '');
+  if (req.cookies && req.cookies.token) return req.cookies.token;
+  return null;
+}
+
+function auth(req, res, next) {
+  const token = getTokenFromReq(req);
+  if (!token) return res.status(401).json({ message: 'No token' });
+  try {
+    const decoded = jwt.verify(token, JWT_SECRET);
+    req.user = decoded;
+    next();
+  } catch (err) {
+    res.status(401).json({ message: 'Invalid token' });
+  }
+}
+
+// Signup
+router.post('/signup', async (req, res) => {
+  try {
+    const { name, email, password, role, language, location } = req.body;
+    const existingUser = await User.findOne({ email });
+    if (existingUser) return res.status(400).json({ message: 'Email already exists' });
+    const hashedPassword = await bcrypt.hash(password, 10);
+    const user = new User({ name, email, password: hashedPassword, role, language, location, verified: role === 'lawyer' ? false : true });
+    await user.save();
+    res.status(201).json({ message: 'Signup successful' });
+  } catch (err) {
+    res.status(500).json({ message: 'Server error', error: err.message });
+  }
+});
+
+// Login
+router.post('/login', async (req, res) => {
+  try {
+    const { email, password } = req.body;
+    const user = await User.findOne({ email });
+    if (!user) return res.status(400).json({ message: 'Invalid credentials' });
+    const isMatch = await bcrypt.compare(password, user.password);
+    if (!isMatch) return res.status(400).json({ message: 'Invalid credentials' });
+    const token = jwt.sign({ id: user._id, role: user.role }, JWT_SECRET, { expiresIn: '7d' });
+
+    res.cookie('token', token, {
+      httpOnly: true,
+      secure: false,
+      sameSite: 'lax',
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+    });
+
+    res.json({ user: { id: user._id, name: user.name, email: user.email, role: user.role, verified: user.verified } });
+  } catch (err) {
+    res.status(500).json({ message: 'Server error', error: err.message });
+  }
+});
+
+// Auth me
+router.get('/auth/me', auth, async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id).select('-password');
+    if (!user) return res.status(404).json({ message: 'User not found' });
+    res.json({ user });
+  } catch (err) {
+    res.status(500).json({ message: 'Server error', error: err.message });
+  }
+});
+
+// Logout
+router.post('/auth/logout', (req, res) => {
+  res.clearCookie('token', { httpOnly: true, sameSite: 'lax', secure: false });
+  res.json({ message: 'Logged out' });
+});
+
+// Get all verified lawyers
+router.get('/lawyers', async (req, res) => {
+  try {
+    const lawyers = await User.find({ role: 'lawyer', verified: true }).select('-password');
+    res.json({ lawyers });
+  } catch (err) {
+    res.status(500).json({ message: 'Server error', error: err.message });
+  }
+});
+
+module.exports = router;
+module.exports.auth = auth;
+module.exports.getTokenFromReq = getTokenFromReq;

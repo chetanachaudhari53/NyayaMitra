@@ -1,0 +1,42 @@
+version: "3.8"
+services:
+  mongo:
+    image: mongo:6
+    container_name: NyayaMitra-mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    restart: unless-stopped
+  backend:
+    image: node:22
+    working_dir: /app
+    volumes:
+      - ./NyayaMitra-main/Backend:/app
+    environment:
+      - MONGODB_URI=mongodb://mongo:27017/NyayaMitra
+      - FRONTEND_URL=http://localhost:5173
+      # Set your Gemini API key to enable AI answers and summaries
+      # 
+      - GEMINI_API_KEY="AIzaSyD1ZQT0HfIPvyCwXdrGNwztK9SzmtBPahE"
+    command: sh -c "npm install && node ./bin/www"
+    ports:
+      - "3000:3000"
+    depends_on:
+      - mongo
+    restart: unless-stopped
+  frontend:
+    image: node:22
+    working_dir: /app
+    volumes:
+      - ./NyayaMitra-main/FrontEnd:/app
+    environment:
+      - VITE_API_URL=http://localhost:3000
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0 --port 5173"
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+    restart: unless-stopped
+volumes:
+  mongo_data:
