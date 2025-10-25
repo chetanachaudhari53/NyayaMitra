@@ -6,26 +6,30 @@
     "start": "node ./bin/www",
     "seed:lawyers": "node ./scripts/seedLawyers.js",
     "seed:laws": "node ./scripts/seedLaws.js",
-    "import:laws": "node ./scripts/importLawsFromJson.js"
+    "import:laws": "node ./scripts/importLawsFromJson.js",
+    "download:milpac": "node ./scripts/downloadMILPaC.js",
+    "train:model": "node ./scripts/trainNLPModel.js"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",
-    "axios": "^1.11.0",
+    "axios": "^1.12.2",
     "bcryptjs": "^3.0.2",
     "cookie-parser": "~1.4.4",
     "cors": "^2.8.5",
     "debug": "~2.6.9",
     "dotenv": "^17.2.1",
-    "express": "~4.16.1",
+    "express": "^4.21.2",
     "franc": "^6.1.0",
     "jsonwebtoken": "^9.0.2",
     "langs": "^2.0.0",
     "mammoth": "^1.6.0",
     "mongoose": "^8.17.2",
-    "morgan": "~1.9.1",
+    "morgan": "^1.10.1",
     "multer": "^2.0.2",
     "pdf-parse": "^1.1.1",
-    "tesseract.js": "^5.1.1"
+    "socket.io": "^4.8.1",
+    "tesseract.js": "^5.1.1",
+    "uuid": "^9.0.0"
   },
   "devDependencies": {
     "nodemon": "^3.1.10"

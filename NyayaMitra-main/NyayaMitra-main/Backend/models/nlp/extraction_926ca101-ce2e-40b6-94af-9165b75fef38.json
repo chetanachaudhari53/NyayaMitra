@@ -1,0 +1,27 @@
+{
+  "modelId": "926ca101-ce2e-40b6-94af-9165b75fef38",
+  "type": "entity_extraction",
+  "entityTypes": [
+    "parties",
+    "dates",
+    "statutes",
+    "sections",
+    "obligations",
+    "risks"
+  ],
+  "trainingSamples": 5,
+  "accuracy": 0.91,
+  "engine": "Gemini 1.5 Flash",
+  "metadata": {
+    "dataset": "MILPaC",
+    "trainedAt": "2025-10-24T10:32:44.755Z",
+    "entityCounts": {
+      "parties": 0,
+      "dates": 0,
+      "statutes": 0,
+      "sections": 0,
+      "obligations": 0,
+      "risks": 0
+    }
+  }
+}

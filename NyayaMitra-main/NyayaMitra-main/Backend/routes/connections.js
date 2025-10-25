@@ -15,7 +15,7 @@ function auth(req, res, next) {
   const token = getTokenFromReq(req);
   if (!token) return res.status(401).json({ message: 'No token' });
   try {
-    const decoded = jwt.verify(token, 'nyayamitra_secret');
+    const decoded = jwt.verify(token, 'NyayaMitra_secret');
     req.user = decoded;
     next();
   } catch (err) {

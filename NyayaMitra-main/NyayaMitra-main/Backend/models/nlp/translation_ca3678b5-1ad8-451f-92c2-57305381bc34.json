@@ -1,0 +1,32 @@
+{
+  "modelId": "ca3678b5-1ad8-451f-92c2-57305381bc34",
+  "type": "translation",
+  "sourceLanguage": "en",
+  "targetLanguages": [
+    "en",
+    "hi",
+    "mr",
+    "ta",
+    "te",
+    "kn",
+    "ml",
+    "bn"
+  ],
+  "trainingSamples": 5,
+  "accuracy": 0.86,
+  "engine": "Gemini 1.5 Flash",
+  "metadata": {
+    "dataset": "MILPaC",
+    "trainedAt": "2025-10-24T10:32:44.745Z",
+    "supportedLanguages": [
+      "en",
+      "hi",
+      "mr",
+      "ta",
+      "te",
+      "kn",
+      "ml",
+      "bn"
+    ]
+  }
+}

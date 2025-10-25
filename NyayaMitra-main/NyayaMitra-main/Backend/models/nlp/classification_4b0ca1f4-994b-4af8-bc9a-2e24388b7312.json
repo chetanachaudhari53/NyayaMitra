@@ -1,0 +1,25 @@
+{
+  "modelId": "4b0ca1f4-994b-4af8-bc9a-2e24388b7312",
+  "type": "classification",
+  "categories": [
+    "contract",
+    "dispute_resolution",
+    "criminal_charges",
+    "constitutional_law",
+    "breach_of_contract"
+  ],
+  "trainingSamples": 5,
+  "accuracy": 0.89,
+  "engine": "Gemini 1.5 Flash",
+  "metadata": {
+    "dataset": "MILPaC",
+    "trainedAt": "2025-10-25T15:57:41.876Z",
+    "categories": {
+      "contract": 1,
+      "dispute_resolution": 1,
+      "criminal_charges": 1,
+      "constitutional_law": 1,
+      "breach_of_contract": 1
+    }
+  }
+}

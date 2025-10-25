@@ -1,77 +1,392 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
+import { motion } from "framer-motion";
+import { useLanguage } from "../context/LanguageContext";
 
 export default function Landing() {
+  const { language } = useLanguage();
+  const [isScrolled, setIsScrolled] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 50);
+    };
+    window.addEventListener("scroll", handleScroll);
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  const getContent = (en, hi, mr) => {
+    if (language === "hi") return hi;
+    if (language === "mr") return mr;
+    return en;
+  };
+
+  const features = [
+    {
+      titleEn: "Chat in 3 Languages",
+      titleHi: "3 भाषाओं में चैट करें",
+      titleMr: "३ भाषांमध्ये चॅट करा",
+      descriptionEn: "English, Hindi, Marathi support—switch anytime",
+      descriptionHi: "English, हिंदी, मराठी समर्थन—कभी भी स्विच करें",
+      descriptionMr: "English, हिंदी, मराठी समर्थन—कधीही स्विच करा",
+    },
+    {
+      titleEn: "Upload & Analyze",
+      titleHi: "अपलोड और विश्लेषण करें",
+      titleMr: "अपलोड आणि विश्लेषण करा",
+      descriptionEn: "Images, PDFs, DOCX—instant AI summaries",
+      descriptionHi: "छवियां, PDFs, DOCX—तात्कालिक AI सारांश",
+      descriptionMr: "चित्रे, PDFs, DOCX—तात्काळ AI सारांश",
+    },
+    {
+      titleEn: "Connect with Lawyers",
+      titleHi: "वकीलों से जुड़ें",
+      titleMr: "वकिलांशी संपर्क करा",
+      descriptionEn: "Verified experts in every legal field",
+      descriptionHi: "हर कानूनी क्षेत्र में सत्यापित विशेषज्ञ",
+      descriptionMr: "प्रत्येक कायदेशीर क्षेत्रात सत्यापित तज्ञ",
+    },
+  ];
+
+
+
+
+
+  const steps = [
+    {
+      stepEn: "Sign Up",
+      stepHi: "साइन अप करें",
+      stepMr: "साइन अप करा",
+    },
+    {
+      stepEn: "Describe Your Issue",
+      stepHi: "अपनी समस्या बताएं",
+      stepMr: "तुमची समस्या वर्णन करा",
+    },
+    {
+      stepEn: "Get Instant Help",
+      stepHi: "तात्कालिक सहायता प्राप्त करें",
+      stepMr: "तात्काळ सहाय्य मिळवा",
+    },
+    {
+      stepEn: "Resolve Your Issue",
+      stepHi: "अपनी समस्या का समाधान करें",
+      stepMr: "तुमची समस्या सोडवा",
+    },
+  ];
+
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: {
+        staggerChildren: 0.1,
+        delayChildren: 0.2,
+      },
+    },
+  };
+
+  const itemVariants = {
+    hidden: { opacity: 0, y: 20 },
+    visible: {
+      opacity: 1,
+      y: 0,
+      transition: { duration: 0.8, ease: "easeOut" },
+    },
+  };
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-900 via-black to-gray-900 text-white flex flex-col items-center justify-center p-8">
-      <header className="w-full max-w-3xl text-center mb-12 flex flex-col items-center">
-        <div className="flex items-center justify-center gap-3 mb-4">
-          <span className="inline-block align-middle">
-            {/* Scales of Justice SVG */}
-            <svg width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <g>
-                <circle cx="24" cy="24" r="23" stroke="#6366f1" strokeWidth="2" fill="#18181b" />
-                <path d="M24 12v20M24 12l-10 20M24 12l10 20" stroke="#fbbf24" strokeWidth="2.5" strokeLinecap="round"/>
-                <ellipse cx="14" cy="34" rx="4" ry="2" fill="#fbbf24" />
-                <ellipse cx="34" cy="34" rx="4" ry="2" fill="#fbbf24" />
-                <circle cx="24" cy="12" r="2.5" fill="#6366f1" />
-              </g>
-            </svg>
-          </span>
-          <h1 className="text-5xl font-extrabold align-middle">NyayaMitra</h1>
-        </div>
-        <p className="text-xl text-gray-300 mb-6">
-          Your Multilingual AI Legal Assistant for India. Get instant, simple legal help in English, Hindi, or Marathi—via text, voice, or document upload.
-        </p>
-        <div className="flex flex-col sm:flex-row gap-4 justify-center">
-          <Link to="/signup" className="bg-indigo-600 hover:bg-indigo-700 px-8 py-3 rounded-lg font-semibold text-lg transition">Get Started</Link>
-          <Link to="/features" className="bg-gray-800 hover:bg-gray-700 px-8 py-3 rounded-lg font-semibold text-lg transition">See Features</Link>
-        </div>
-      </header>
-      <section className="w-full max-w-4xl grid grid-cols-1 md:grid-cols-3 gap-8 mb-16">
-      <Link to={"/chat"}>
-        <div className="bg-gray-900 rounded-xl p-6 shadow-lg flex flex-col items-center">
-        <span className="text-4xl mb-2">💬</span>  
-          <h3 className="font-bold text-lg mb-2">Chat in 3 Languages</h3>
-          <p className="text-gray-400 text-center">English, Hindi, Marathi—switch anytime. Powered by advanced NLP.</p>
-        </div>
-        </Link>
-        <div className="bg-gray-900 rounded-xl p-6 shadow-lg flex flex-col items-center">
-          <span className="text-4xl mb-2">📄</span>
-          <h3 className="font-bold text-lg mb-2">Upload Documents</h3>
-          <p className="text-gray-400 text-center">Get legal help from images, PDFs, or scanned documents using OCR.</p>
-        </div>
-       <Link to={"/lawyers"}>
-       <div className="bg-gray-900 rounded-xl p-6 shadow-lg flex flex-col items-center">
-          <span className="text-4xl mb-2">👩‍⚖️</span>
-          <h3 className="font-bold text-lg mb-2">Connect with Lawyers</h3>
-          <p className="text-gray-400 text-center">Verified experts in every field. Book a call or chat instantly.</p>
-        </div>
-       </Link>
-      </section>
-      <section className="w-full max-w-4xl mb-16">
-        <h2 className="text-2xl font-bold mb-4 text-center">What People Say</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="bg-gray-800 rounded-lg p-4 shadow">
-            <p className="mb-2">“I got help with my property dispute in Marathi. The chatbot was so easy to use!”</p>
-            <span className="text-gray-400 text-sm">— Priya, Pune</span>
-          </div>
-          <div className="bg-gray-800 rounded-lg p-4 shadow">
-            <p className="mb-2">“Connecting with a real lawyer for my cyber case was seamless. Highly recommend!”</p>
-            <span className="text-gray-400 text-sm">— Rohan, Delhi</span>
-          </div>
-          <div className="bg-gray-800 rounded-lg p-4 shadow">
-            <p className="mb-2">“I uploaded a scanned FIR and got a summary in Hindi. Amazing tech!”</p>
-            <span className="text-gray-400 text-sm">— Sunita, Nagpur</span>
-          </div>
-          <div className="bg-gray-800 rounded-lg p-4 shadow">
-            <p className="mb-2">“The AI explained my consumer rights in simple English. Super helpful.”</p>
-            <span className="text-gray-400 text-sm">— Amit, Mumbai</span>
-          </div>
+    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-blue-950 to-slate-950 text-white overflow-hidden">
+      {/* Hero Section */}
+      <section className="relative min-h-screen pt-32 pb-20 px-6 flex items-center">
+        <div className="max-w-7xl mx-auto w-full">
+          <motion.div
+            variants={containerVariants}
+            initial="hidden"
+            animate="visible"
+            className="text-center max-w-4xl mx-auto"
+          >
+            <motion.div variants={itemVariants} className="mb-6">
+              <span className="inline-block px-4 py-2 bg-orange-500/10 border border-orange-500/30 rounded-full text-orange-400 font-semibold text-sm">
+                ⚖️ {getContent("Revolutionary Indian Legal Assistance", "क्रांतिकारी भारतीय कानूनी सहायता", "क्रांतिकारी भारतीय कायदेशीर सहाय्य")}
+              </span>
+            </motion.div>
+
+            <motion.h1
+              variants={itemVariants}
+              className="text-5xl md:text-7xl font-bold mb-6 leading-tight bg-gradient-to-r from-orange-300 to-orange-500 bg-clip-text text-transparent"
+            >
+              {getContent(
+                "Your Smart Legal Advisor Now Available",
+                "आपका स्मार्ट कानूनी सलाहकार अब उपलब्ध है",
+                "तुमचा स्मार्ट कायदेशीर सल्लागार आता उपलब्ध आहे"
+              )}
+            </motion.h1>
+
+            <motion.p
+              variants={itemVariants}
+              className="text-lg md:text-xl text-gray-300 mb-8 leading-relaxed max-w-2xl mx-auto"
+            >
+              {getContent(
+                "Get instant legal help available in 3 languages, 24/7. Upload documents, connect with verified lawyers, or get instant answers from AI.",
+                "तात्कालिक कानूनी सहायता प्राप्त करें 3 भाषाओं में उपलब्ध, 24/7। दस्तावेज़ अपलोड करें, सत्यापित वकीलों से जुड़ें, या AI से तुरंत उत्तर प्राप्त करें।",
+                "तात्काळ कायदेशीर सहाय्य मिळवा ३ भाषांमध्ये उपलब्ध, 24/7. कागदपत्रे अपलोड करा, सत्यापित वकिलांशी संपर्क करा, किंवा AI कडून तात्काळ उत्तरे मिळवा."
+              )}
+            </motion.p>
+
+            <motion.div
+              variants={itemVariants}
+              className="flex flex-col sm:flex-row gap-4 justify-center mb-12"
+            >
+              <motion.div
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                className="relative group"
+              >
+                <div className="absolute -inset-1 bg-gradient-to-r from-orange-400 to-orange-600 rounded-lg blur-lg opacity-75 group-hover:opacity-100 transition duration-300"></div>
+                <Link
+                  to="/signup"
+                  className="relative px-8 py-4 bg-gradient-saffron hover:bg-orange-600 text-black font-bold rounded-lg transition shadow-2xl hover:shadow-orange-500/50 text-lg flex items-center justify-center"
+                >
+                  {getContent("Get Started Now", "अभी शुरू करें", "आता सुरू करा")} →
+                </Link>
+              </motion.div>
+              <Link 
+                to="/features" 
+                className="px-8 py-4 bg-gray-800 hover:bg-gray-700 text-white font-bold rounded-lg transition border border-gray-600 text-lg"
+              >
+                {getContent("View Features", "विशेषताएं देखें", "वैशिष्ट्ये पहा")} →
+              </Link>
+            </motion.div>
+          </motion.div>
         </div>
       </section>
-      <footer className="w-full max-w-3xl text-center text-gray-500 mt-8">
-        &copy; {new Date().getFullYear()} NyayaMitra — Empowering Legal Access for All
+
+      {/* Features Section */}
+      <section className="py-20 px-6 bg-black/30">
+        <div className="max-w-7xl mx-auto">
+          <motion.div
+            initial={{ opacity: 0 }}
+            whileInView={{ opacity: 1 }}
+            viewport={{ once: true }}
+            className="text-center mb-16"
+          >
+            <h2 className="text-4xl md:text-5xl font-bold mb-4">
+              {getContent(
+                "Our Powerful Services",
+                "हमारी शक्तिशाली सेवाएं",
+                "आमची शक्तिशाली सेवाएं"
+              )}
+            </h2>
+            <p className="text-gray-400 text-lg">
+              {getContent(
+                "Everything you need in one place",
+                "सब कुछ एक जगह है",
+                "सर्वकाही एका जागी"
+              )}
+            </p>
+          </motion.div>
+
+          <motion.div
+            variants={containerVariants}
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true }}
+            className="grid grid-cols-1 md:grid-cols-3 gap-8"
+          >
+            {features.map((feature, idx) => (
+              <motion.div
+                key={idx}
+                variants={itemVariants}
+                whileHover={{ y: -8 }}
+                className="group bg-gradient-to-br from-gray-900 to-gray-800 p-8 rounded-2xl border border-gray-700 hover:border-orange-500/50 transition-all duration-300 cursor-pointer"
+              >
+                <Link
+                  to={idx === 0 ? "/chat" : idx === 2 ? "/lawyers" : "/chat"}
+                  className="block h-full"
+                >
+                  <h3 className="text-2xl font-bold mb-3 group-hover:text-orange-400 transition">
+                    {getContent(feature.titleEn, feature.titleHi, feature.titleMr)}
+                  </h3>
+                  <p className="text-gray-400 group-hover:text-gray-200 transition mb-4">
+                    {getContent(feature.descriptionEn, feature.descriptionHi, feature.descriptionMr)}
+                  </p>
+                  <div className="pt-4 border-t border-gray-700 text-orange-400 font-semibold group-hover:translate-x-2 transition">
+                    {getContent("Learn More", "अधिक जानें", "अधिक जाणून घ्या")} →
+                  </div>
+                </Link>
+              </motion.div>
+            ))}
+          </motion.div>
+        </div>
+      </section>
+
+      {/* How It Works */}
+      <section className="py-20 px-6">
+        <div className="max-w-7xl mx-auto">
+          <motion.div
+            initial={{ opacity: 0 }}
+            whileInView={{ opacity: 1 }}
+            viewport={{ once: true }}
+            className="text-center mb-16"
+          >
+            <h2 className="text-4xl md:text-5xl font-bold mb-4">
+              {getContent(
+                "How NyayaMitra Works",
+                "NyayaMitra कैसे काम करता है",
+                "NyayaMitra कसे काम करते"
+              )}
+            </h2>
+          </motion.div>
+
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+            {steps.map((item, idx) => (
+              <motion.div
+                key={idx}
+                initial={{ opacity: 0, scale: 0.8 }}
+                whileInView={{ opacity: 1, scale: 1 }}
+                viewport={{ once: true }}
+                transition={{ delay: idx * 0.1 }}
+                className="relative"
+              >
+                <div className="bg-gradient-to-br from-gray-900 to-gray-800 p-8 rounded-xl text-center border border-gray-700 hover:border-orange-500/50 transition">
+                  <div className="w-14 h-14 mx-auto mb-4 bg-gradient-saffron rounded-full flex items-center justify-center text-2xl font-bold text-black">
+                    {idx + 1}
+                  </div>
+                  <h3 className="font-semibold text-lg">
+                    {getContent(item.stepEn, item.stepHi, item.stepMr)}
+                  </h3>
+                </div>
+                {idx < 3 && (
+                  <div className="hidden md:block absolute top-1/2 -right-3 transform -translate-y-1/2 text-3xl text-orange-500">
+                    →
+                  </div>
+                )}
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+
+
+      {/* CTA Section */}
+      <section className="py-20 px-6">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          className="max-w-4xl mx-auto bg-gradient-saffron rounded-3xl p-12 text-center text-black shadow-2xl"
+        >
+          <h2 className="text-4xl md:text-5xl font-bold mb-4">
+            {getContent(
+              "Need Legal Help?",
+              "कानूनी सहायता की आवश्यकता है?",
+              "कायदेशीर सहाय्याची आवश्यकता आहे?"
+            )}
+          </h2>
+          <p className="text-lg mb-8 opacity-90">
+            {getContent(
+              "Get started today. No hidden charges. First consultation is completely free.",
+              "आज ही शुरू करें। कोई छिपे हुए शुल्क नहीं। पहली परामर्श पूरी तरह मुफ्त है।",
+              "आज सुरू करा. कोणतेही लपलेले शुल्क नाहीत. पहिला सल्ला पूर्णपणे विनामूल्य आहे."
+            )}
+          </p>
+          <Link
+            to="/signup"
+            className="inline-block px-8 py-4 bg-black/20 hover:bg-black/30 rounded-lg font-bold text-lg transition"
+          >
+            {getContent("Join Now", "अभी जुड़ें", "आता सामील व्हा")} →
+          </Link>
+        </motion.div>
+      </section>
+
+      {/* Footer */}
+      <footer className="border-t border-gray-700 py-16 px-6 bg-black/50">
+        <div className="max-w-7xl mx-auto">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-8">
+            <div>
+              <h3 className="font-bold mb-4 text-orange-400">
+                {getContent("Product", "उत्पाद", "उत्पाद")}
+              </h3>
+              <ul className="space-y-2 text-gray-400 text-sm">
+                <li>
+                  <Link to="/chat" className="hover:text-orange-400 transition">
+                    {getContent("AI Chat", "AI चैट", "AI चॅट")}
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/lawyers" className="hover:text-orange-400 transition">
+                    {getContent("Lawyers", "वकील", "वकील")}
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/laws" className="hover:text-orange-400 transition">
+                    {getContent("Laws", "कानून", "कायदे")}
+                  </Link>
+                </li>
+              </ul>
+            </div>
+            <div>
+              <h3 className="font-bold mb-4 text-orange-400">
+                {getContent("Company", "कंपनी", "कंपनी")}
+              </h3>
+              <ul className="space-y-2 text-gray-400 text-sm">
+                <li>
+                  <Link to="/about" className="hover:text-orange-400 transition">
+                    {getContent("About", "परिचय", "बद्दल")}
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/contact" className="hover:text-orange-400 transition">
+                    {getContent("Contact", "संपर्क", "संपर्क")}
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/faq" className="hover:text-orange-400 transition">
+                    FAQ
+                  </Link>
+                </li>
+              </ul>
+            </div>
+            <div>
+              <h3 className="font-bold mb-4 text-orange-400">
+                {getContent("Legal", "कानूनी", "कायदेशीर")}
+              </h3>
+              <ul className="space-y-2 text-gray-400 text-sm">
+                <li>
+                  <a href="#" className="hover:text-orange-400 transition">
+                    {getContent("Privacy Policy", "गोपनीयता नीति", "गोपनीयता धोरण")}
+                  </a>
+                </li>
+                <li>
+                  <a href="#" className="hover:text-orange-400 transition">
+                    {getContent("Terms of Service", "सेवा की शर्तें", "सेवा अटी")}
+                  </a>
+                </li>
+              </ul>
+            </div>
+            <div>
+              <h3 className="font-bold mb-4 text-orange-400">
+                {getContent("Connect", "जुड़ें", "संपर्क")}
+              </h3>
+              <ul className="space-y-2 text-gray-400 text-sm">
+                <li>Email: hello@nyayamitra.com</li>
+                <li>Phone: +91 1234567890</li>
+              </ul>
+            </div>
+          </div>
+          <div className="border-t border-gray-700 pt-8 text-center text-gray-500">
+            <p>
+              &copy; {new Date().getFullYear()} NyayaMitra -{" "}
+              {getContent(
+                "Your trusted legal partner",
+                "आपका विश्वसनीय कानूनी साथी",
+                "तुमचा विश्वसनीय कायदेशीर साथी"
+              )}
+            </p>
+          </div>
+        </div>
       </footer>
     </div>
   );

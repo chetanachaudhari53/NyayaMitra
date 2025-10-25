@@ -46,10 +46,13 @@ io.on('connection', (socket) => {
   socket.on('join', async ({ room }) => {
     socket.join(room);
     console.log(`Socket ${socket.id} joined room ${room}`);
-    // Send existing messages
-    const conn = await Connection.findById(room);
-    if (conn && conn.messages) {
-      socket.emit('chat-history', conn.messages);
+    try {
+      const conn = await Connection.findById(room);
+      if (conn && conn.messages) {
+        socket.emit('chat-history', conn.messages);
+      }
+    } catch (err) {
+      console.log(`Info: Invalid/demo room ID: ${room}`);
     }
   });
 
@@ -60,12 +63,15 @@ io.on('connection', (socket) => {
 
   socket.on('chat', async (msg) => {
     if (msg.room) {
-      // Save to DB
-      const conn = await Connection.findById(msg.room);
-      if (conn) {
-        conn.messages.push({ sender: msg.sender, text: msg.text });
-        await conn.save();
-        io.to(msg.room).emit('chat', { sender: msg.sender, text: msg.text, createdAt: new Date() });
+      try {
+        const conn = await Connection.findById(msg.room);
+        if (conn) {
+          conn.messages.push({ sender: msg.sender, text: msg.text });
+          await conn.save();
+          io.to(msg.room).emit('chat', { sender: msg.sender, text: msg.text, createdAt: new Date() });
+        }
+      } catch (err) {
+        console.log(`Info: Invalid/demo room ID: ${msg.room}`);
       }
     }
   });

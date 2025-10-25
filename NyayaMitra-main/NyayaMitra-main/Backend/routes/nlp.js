@@ -2,18 +2,19 @@ const express = require('express');
 const router = express.Router();
 const { GoogleGenerativeAI } = require('@google/generative-ai');
 const { auth } = require('./users');
+const nlpUtil = require('../utils/nlpUtil');
+const TrainedModel = require('../models/TrainedModel');
 
 const genAI = process.env.GEMINI_API_KEY ? new GoogleGenerativeAI(process.env.GEMINI_API_KEY) : null;
 
-// Summarize arbitrary text
 router.post('/summarize', auth, async (req, res) => {
   try {
     const { text, language = 'en', maxSentences = 5 } = req.body;
     if (!text || text.trim().length === 0) return res.status(400).json({ message: 'Text is required' });
     if (!genAI) return res.status(503).json({ message: 'AI not configured. Set GEMINI_API_KEY.' });
 
-    const model = genAI.getGenerativeModel({ model: 'gemini-2.0-flash' });
-    const prompt = `Summarize the following text in ${language}. Limit to about ${maxSentences} sentences. Be clear and neutral.\n\nTEXT:\n${text}`;
+    const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
+    const prompt = `Summarize the following legal text in ${language}. Limit to about ${maxSentences} sentences. Be clear and neutral.\n\nTEXT:\n${text}`;
     const result = await model.generateContent(prompt);
     const summary = result?.response?.text() || '';
     return res.json({ summary });
@@ -22,27 +23,127 @@ router.post('/summarize', auth, async (req, res) => {
   }
 });
 
-// Extract key legal entities
 router.post('/entities', auth, async (req, res) => {
   try {
     const { text, language = 'en' } = req.body;
     if (!text || text.trim().length === 0) return res.status(400).json({ message: 'Text is required' });
     if (!genAI) return res.status(503).json({ message: 'AI not configured. Set GEMINI_API_KEY.' });
 
-    const model = genAI.getGenerativeModel({ model: 'gemini-2.0-flash' });
+    const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
     const prompt = `Extract legal entities from the text below. Respond ONLY with minified JSON, no markdown, matching this TypeScript type:\n\n type Extracted = { parties: string[]; dates: string[]; statutes: string[]; sections: string[]; obligations: string[]; risks: string[]; };\n\nText language: ${language}.\n\nTEXT:\n${text}`;
     const result = await model.generateContent(prompt);
     const raw = result?.response?.text() || '{}';
-    // Try to parse the JSON result safely
     let entities;
     try {
       entities = JSON.parse(raw);
     } catch (_) {
-      // Attempt to extract JSON substring
       const match = raw.match(/\{[\s\S]*\}/);
       entities = match ? JSON.parse(match[0]) : {};
     }
     return res.json({ entities });
+  } catch (err) {
+    return res.status(500).json({ message: 'Server error', error: err.message });
+  }
+});
+
+router.post('/classify', auth, async (req, res) => {
+  try {
+    const { text, candidates, language = 'en' } = req.body;
+    if (!text || text.trim().length === 0) return res.status(400).json({ message: 'Text is required' });
+
+    const result = await nlpUtil.classifyLegalQuery(
+      text,
+      candidates || ['civil law', 'criminal law', 'family law', 'corporate law', 'tax law', 'labor law']
+    );
+
+    return res.json({
+      query: text,
+      language,
+      classification: result,
+      model: result.source || 'transformers.js',
+    });
+  } catch (err) {
+    console.error('Classification error:', err.message);
+    return res.status(500).json({ message: 'Classification failed', error: err.message });
+  }
+});
+
+router.post('/extract-entities', auth, async (req, res) => {
+  try {
+    const { text, language = 'en' } = req.body;
+    if (!text || text.trim().length === 0) return res.status(400).json({ message: 'Text is required' });
+
+    const entities = await nlpUtil.extractLegalEntities(text);
+
+    return res.json({
+      text,
+      language,
+      entities,
+      model: entities.source || 'transformers.js',
+    });
+  } catch (err) {
+    console.error('Entity extraction error:', err.message);
+    return res.status(500).json({ message: 'Entity extraction failed', error: err.message });
+  }
+});
+
+router.post('/translate', auth, async (req, res) => {
+  try {
+    const { text, targetLanguage = 'hi' } = req.body;
+    if (!text || text.trim().length === 0) return res.status(400).json({ message: 'Text is required' });
+    if (!genAI) return res.status(503).json({ message: 'Translation not available. Set GEMINI_API_KEY.' });
+
+    const result = await nlpUtil.translateToIndianLanguage(text, targetLanguage);
+
+    return res.json(result);
+  } catch (err) {
+    console.error('Translation error:', err.message);
+    return res.status(500).json({ message: 'Translation failed', error: err.message });
+  }
+});
+
+router.post('/analyze', auth, async (req, res) => {
+  try {
+    const { text, language = 'en' } = req.body;
+    if (!text || text.trim().length === 0) return res.status(400).json({ message: 'Text is required' });
+
+    const result = await nlpUtil.analyzeLegalQuery(text, language);
+
+    return res.json(result);
+  } catch (err) {
+    console.error('Analysis error:', err.message);
+    return res.status(500).json({ message: 'Analysis failed', error: err.message });
+  }
+});
+
+router.get('/models', auth, async (req, res) => {
+  try {
+    const models = await TrainedModel.find({ isActive: true });
+
+    return res.json({
+      count: models.length,
+      models: models.map(m => ({
+        id: m._id,
+        name: m.modelName,
+        type: m.modelType,
+        accuracy: m.accuracy,
+        language: m.language,
+        trainingDate: m.trainingDate,
+        datasetSource: m.datasetSource,
+      })),
+    });
+  } catch (err) {
+    console.error('Models fetch error:', err.message);
+    return res.status(500).json({ message: 'Failed to fetch models', error: err.message });
+  }
+});
+
+router.get('/models/:modelId', auth, async (req, res) => {
+  try {
+    const model = await TrainedModel.findById(req.params.modelId);
+    if (!model) return res.status(404).json({ message: 'Model not found' });
+
+    return res.json(model);
   } catch (err) {
     return res.status(500).json({ message: 'Server error', error: err.message });
   }

@@ -1,8 +1,7 @@
-// src/components/auth/SignupScreen.jsx
 import React, { useState } from "react";
+import { useNavigate, Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { useNavigate } from "react-router-dom";
-import api from "../../utils/api"; // Axios instance
+import api from "../../utils/api";
 
 export default function SignupScreen() {
   const [role, setRole] = useState("user");
@@ -16,9 +15,31 @@ export default function SignupScreen() {
   const navigate = useNavigate();
 
   const handleSignup = async (e) => {
-    e.preventDefault(); // Prevent page reload
+    e.preventDefault();
     setLoading(true);
     setError("");
+
+    // Validation
+    if (!name.trim()) {
+      setError("Please enter your full name");
+      setLoading(false);
+      return;
+    }
+    if (!email.trim()) {
+      setError("Please enter your email address");
+      setLoading(false);
+      return;
+    }
+    if (password.length < 6) {
+      setError("Password must be at least 6 characters");
+      setLoading(false);
+      return;
+    }
+    if (!location.trim()) {
+      setError("Please enter your city or location");
+      setLoading(false);
+      return;
+    }
 
     try {
       const res = await api.post("/users/signup", {
@@ -30,150 +51,288 @@ export default function SignupScreen() {
         location,
       });
       console.log("Signup success:", res.data);
-      // Navigate to login or dashboard after signup
       navigate("/login");
     } catch (err) {
-      console.error("Signup failed:", err.response?.data || err.message);
-      setError(err.response?.data?.message || err.message);
+      console.error("Signup failed:", err);
+      
+      if (err.code === 'ERR_NETWORK') {
+        setError("Cannot connect to server. Please ensure backend is running.");
+      } else if (err.response?.status === 400) {
+        setError(err.response?.data?.message || "Invalid input provided");
+      } else if (err.response?.status === 500) {
+        setError("Server error: " + (err.response?.data?.error || "Please try again later"));
+      } else {
+        setError(err.response?.data?.message || err.message || "Network error occurred");
+      }
     } finally {
       setLoading(false);
     }
   };
 
+  const containerVariants = {
+    hidden: { opacity: 0, y: 20 },
+    visible: {
+      opacity: 1,
+      y: 0,
+      transition: { duration: 0.6 },
+    },
+  };
+
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-black text-white">
+    <div className="min-h-screen gradient-indian flex items-center justify-center p-4">
       <motion.div
-        initial={{ opacity: 0, y: 50 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6 }}
-        className="w-full max-w-2xl p-8 rounded-2xl bg-gray-900 shadow-lg"
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 0.5 }}
+        className="w-full max-w-2xl"
       >
         <div className="grid md:grid-cols-2 gap-8">
-          <div>
-            <h1 className="text-3xl font-bold mb-2">Create your account</h1>
-            <p className="text-gray-400 mb-6">Join NyayaMitra and get instant legal help.</p>
-            {error && <div className="mb-4 text-red-400">{error}</div>}
-            <form className="space-y-4" onSubmit={handleSignup}>
+          {/* Form Side */}
+          <motion.div
+            variants={containerVariants}
+            initial="hidden"
+            animate="visible"
+            className="gradient-card p-8 rounded-xl border border-accent-light"
+            style={{ boxShadow: "0 4px 16px rgba(0,0,0,0.08)" }}
+          >
+            <div className="flex items-center gap-3 mb-8">
+              <div className="w-10 h-10 bg-gradient-saffron rounded-lg flex items-center justify-center text-white font-semibold text-sm">
+                ⚖
+              </div>
+              <h1 className="text-2xl font-bold text-gradient-saffron">NyayaMitra</h1>
+            </div>
+
+            <h2 className="text-3xl font-bold mb-2" style={{ color: "var(--light-text)" }}>Create Account</h2>
+            <p className="text-medium-gray mb-8">Join to access expert legal guidance</p>
+
+            {error && (
+              <motion.div
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="mb-4 p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm"
+              >
+                {error}
+              </motion.div>
+            )}
+
+            <form className="space-y-5" onSubmit={handleSignup}>
               {/* Name */}
-              <div>
-                <label className="block mb-1 text-sm text-gray-300">Full Name</label>
+              <motion.div variants={containerVariants}>
+                <label className="block mb-2 text-sm font-semibold" style={{ color: "var(--light-text)" }}>
+                  Full Name
+                </label>
                 <input
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full p-3 rounded-lg bg-gray-800 border border-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"
+                  className="w-full p-3 rounded-lg border border-accent-light focus:border-accent outline-none transition"
+                  style={{
+                    backgroundColor: "var(--soft-gray)",
+                    color: "var(--light-text)",
+                    focusBorderColor: "var(--primary-gold)"
+                  }}
+                  placeholder="Your full name"
                   required
                 />
-              </div>
+              </motion.div>
 
               {/* Email */}
-              <div>
-                <label className="block mb-1 text-sm text-gray-300">Email</label>
+              <motion.div variants={containerVariants}>
+                <label className="block mb-2 text-sm font-semibold" style={{ color: "var(--light-text)" }}>
+                  Email Address
+                </label>
                 <input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full p-3 rounded-lg bg-gray-800 border border-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"
+                  className="w-full p-3 rounded-lg border border-accent-light focus:border-accent outline-none transition"
+                  style={{
+                    backgroundColor: "var(--soft-gray)",
+                    color: "var(--light-text)"
+                  }}
+                  placeholder="name@example.com"
                   required
                 />
-              </div>
+              </motion.div>
 
               {/* Password */}
-              <div>
-                <label className="block mb-1 text-sm text-gray-300">Password</label>
+              <motion.div variants={containerVariants}>
+                <label className="block mb-2 text-sm font-semibold" style={{ color: "var(--light-text)" }}>
+                  Password
+                </label>
                 <input
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full p-3 rounded-lg bg-gray-800 border border-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"
+                  className="w-full p-3 rounded-lg border border-accent-light focus:border-accent outline-none transition"
+                  style={{
+                    backgroundColor: "var(--soft-gray)",
+                    color: "var(--light-text)"
+                  }}
+                  placeholder="Minimum 6 characters"
                   required
                 />
-              </div>
+              </motion.div>
 
               {/* Role */}
-              <div>
-                <span className="block mb-2 text-sm text-gray-300">Role</span>
-                <div className="flex gap-4">
-                  <label
-                    className={`flex items-center gap-2 px-3 py-2 rounded-lg border ${
-                      role === "user" ? "border-indigo-500 bg-indigo-500/10" : "border-gray-700"
-                    }`}
-                  >
-                    <input type="radio" name="role" value="user" checked={role === "user"} onChange={() => setRole("user")} />
-                    <span>User</span>
-                  </label>
-                  <label
-                    className={`flex items-center gap-2 px-3 py-2 rounded-lg border ${
-                      role === "lawyer" ? "border-indigo-500 bg-indigo-500/10" : "border-gray-700"
-                    }`}
-                  >
-                    <input type="radio" name="role" value="lawyer" checked={role === "lawyer"} onChange={() => setRole("lawyer")} />
-                    <span>Lawyer</span>
-                  </label>
-                </div>
-              </div>
-
-              {/* Language */}
-              <div>
-                <span className="block mb-2 text-sm text-gray-300">Preferred Language</span>
-                <div className="flex flex-wrap gap-4">
-                  {["en", "hi", "mr"].map((lang) => (
+              <motion.div variants={containerVariants}>
+                <label className="block mb-3 text-sm font-semibold" style={{ color: "var(--light-text)" }}>
+                  Account Type
+                </label>
+                <div className="flex gap-3">
+                  {[
+                    { value: "user", label: "Individual", desc: "Seek legal advice" },
+                    { value: "lawyer", label: "Lawyer", desc: "Provide services" },
+                  ].map((opt) => (
                     <label
-                      key={lang}
-                      className={`flex items-center gap-2 px-3 py-2 rounded-lg border ${
-                        language === lang ? "border-indigo-500 bg-indigo-500/10" : "border-gray-700"
+                      key={opt.value}
+                      className={`flex-1 p-3 rounded-lg border cursor-pointer transition ${
+                        role === opt.value
+                          ? "border-primary-gold"
+                          : "border-accent-light hover:border-accent"
                       }`}
+                      style={{
+                        backgroundColor: role === opt.value ? "rgba(200, 150, 93, 0.08)" : "transparent"
+                      }}
                     >
-                      <input type="radio" name="language" value={lang} checked={language === lang} onChange={() => setLanguage(lang)} />
-                      <span>{lang === "en" ? "English" : lang === "hi" ? "Hindi" : "Marathi"}</span>
+                      <input
+                        type="radio"
+                        name="role"
+                        value={opt.value}
+                        checked={role === opt.value}
+                        onChange={() => setRole(opt.value)}
+                        className="hidden"
+                      />
+                      <div className="font-semibold" style={{ color: "var(--light-text)" }}>{opt.label}</div>
+                      <div className="text-xs mt-1" style={{ color: "var(--medium-gray)" }}>{opt.desc}</div>
                     </label>
                   ))}
                 </div>
-              </div>
+              </motion.div>
+
+              {/* Language */}
+              <motion.div variants={containerVariants}>
+                <label className="block mb-3 text-sm font-semibold" style={{ color: "var(--light-text)" }}>
+                  Preferred Language
+                </label>
+                <div className="flex gap-2">
+                  {[
+                    { value: "en", label: "English" },
+                    { value: "hi", label: "Hindi" },
+                    { value: "mr", label: "Marathi" },
+                  ].map((lang) => (
+                    <label
+                      key={lang.value}
+                      className={`flex-1 p-2 rounded-lg border cursor-pointer text-center text-sm font-medium transition ${
+                        language === lang.value
+                          ? "border-primary-gold"
+                          : "border-accent-light hover:border-accent"
+                      }`}
+                      style={{
+                        backgroundColor: language === lang.value ? "rgba(200, 150, 93, 0.08)" : "transparent",
+                        color: language === lang.value ? "var(--primary-gold)" : "var(--light-text)"
+                      }}
+                    >
+                      <input
+                        type="radio"
+                        name="language"
+                        value={lang.value}
+                        checked={language === lang.value}
+                        onChange={() => setLanguage(lang.value)}
+                        className="hidden"
+                      />
+                      {lang.label}
+                    </label>
+                  ))}
+                </div>
+              </motion.div>
 
               {/* Location */}
-              <div>
-                <label className="block mb-1 text-sm text-gray-300">Location (City)</label>
+              <motion.div variants={containerVariants}>
+                <label className="block mb-2 text-sm font-semibold" style={{ color: "var(--light-text)" }}>
+                  City/Location
+                </label>
                 <input
                   type="text"
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
-                  className="w-full p-3 rounded-lg bg-gray-800 border border-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"
+                  className="w-full p-3 rounded-lg border border-accent-light focus:border-accent outline-none transition"
+                  style={{
+                    backgroundColor: "var(--soft-gray)",
+                    color: "var(--light-text)"
+                  }}
+                  placeholder="e.g., Mumbai, Bangalore, Delhi"
                   required
                 />
-              </div>
+              </motion.div>
 
               {/* Submit Button */}
               <motion.button
-                whileTap={{ scale: 0.95 }}
-                className="w-full bg-indigo-600 hover:bg-indigo-700 p-3 rounded-lg font-semibold transition"
+                variants={containerVariants}
+                whileHover={{ scale: 1.01 }}
+                whileTap={{ scale: 0.99 }}
+                className="btn-primary w-full text-lg font-semibold disabled:opacity-60 disabled:cursor-not-allowed mt-7"
                 type="submit"
                 disabled={loading}
               >
-                {loading ? "Signing Up..." : "Sign Up"}
+                {loading ? (
+                  <span className="flex items-center justify-center gap-2">
+                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                    Creating account...
+                  </span>
+                ) : (
+                  "Create Account"
+                )}
               </motion.button>
 
               {/* Login Link */}
-              <p className="text-sm text-gray-400">
+              <p className="text-sm text-center mt-5" style={{ color: "var(--medium-gray)" }}>
                 Already have an account?{" "}
-                <button type="button" onClick={() => navigate("/login")} className="text-indigo-400 hover:underline">
-                  Log in
-                </button>
+                <Link to="/login" className="font-semibold hover:font-bold transition" style={{ color: "var(--primary-gold)" }}>
+                  Log In
+                </Link>
               </p>
             </form>
-          </div>
+          </motion.div>
 
-          {/* Sidebar Info */}
-          <div className="hidden md:block self-center text-gray-300">
-            <div className="bg-gray-800/50 rounded-xl p-6 border border-gray-700">
-              <h3 className="font-semibold mb-2">What you get</h3>
-              <ul className="list-disc list-inside space-y-1 text-sm">
-                <li>Connect with verified lawyers</li>
-                <li>AI legal assistance 24/7</li>
-                <li>Multilingual support</li>
+          {/* Info Side */}
+          <motion.div
+            variants={containerVariants}
+            initial="hidden"
+            animate="visible"
+            transition={{ delay: 0.2 }}
+            className="hidden md:flex flex-col justify-center"
+          >
+            <div className="mb-8">
+              <h3 className="text-3xl font-bold mb-6" style={{ color: "var(--light-text)" }}>Why NyayaMitra?</h3>
+              <ul className="space-y-5">
+                {[
+                  { title: "Multiple Languages", desc: "Support in English, Hindi, and Marathi" },
+                  { title: "Expert Guidance", desc: "Verified lawyers and AI assistance" },
+                  { title: "Quick Solutions", desc: "Fast legal help available 24/7" },
+                  { title: "Secure & Private", desc: "Your information is fully protected" },
+                ].map((item, idx) => (
+                  <motion.div
+                    key={idx}
+                    initial={{ opacity: 0, x: -20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: 0.3 + idx * 0.1 }}
+                    className="flex gap-4"
+                  >
+                    <div className="w-8 h-8 rounded-full bg-gradient-saffron flex items-center justify-center flex-shrink-0 text-white font-semibold text-sm">
+                      {idx + 1}
+                    </div>
+                    <div>
+                      <h4 className="font-semibold" style={{ color: "var(--light-text)" }}>{item.title}</h4>
+                      <p className="text-sm mt-1" style={{ color: "var(--medium-gray)" }}>{item.desc}</p>
+                    </div>
+                  </motion.div>
+                ))}
               </ul>
             </div>
-          </div>
+
+            
+          </motion.div>
         </div>
       </motion.div>
     </div>
