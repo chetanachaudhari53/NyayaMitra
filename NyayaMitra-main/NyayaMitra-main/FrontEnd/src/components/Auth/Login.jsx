@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, Link, useLocation } from "react-router-dom";
+// eslint-disable-next-line no-unused-vars
 import { motion } from "framer-motion";
 import api from "../../utils/api";
 
@@ -205,15 +206,7 @@ export default function LoginScreen() {
               </p>
             </form>
 
-            {/* Demo Credentials */}
-            <motion.div
-              variants={containerVariants}
-              className="mt-6 p-4 bg-green-500/10 border border-green-500/30 rounded-lg text-sm"
-            >
-              <p className="text-green-300 font-semibold mb-2">Demo Account:</p>
-              <p className="text-green-200 text-xs">Email: demo@example.com</p>
-              <p className="text-green-200 text-xs">Pass: demo123</p>
-            </motion.div>
+
           </motion.div>
 
           {/* Info Side */}

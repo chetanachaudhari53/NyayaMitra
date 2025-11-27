@@ -4,7 +4,7 @@ import { io } from "socket.io-client";
 import { usePresence } from "../context/PresenceContext";
 
 export default function Connections() {
-  const { getPresence, getLastSeen, isOnline, setOnline, setOffline, updatePresence } = usePresence();
+  const { getLastSeen, isOnline, updatePresence } = usePresence();
   const [connections, setConnections] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -72,6 +72,16 @@ export default function Connections() {
           });
         }
       });
+
+      if (user?.role === "lawyer") {
+        socketRef.current.emit("lawyer-online", user.id);
+        
+        socketRef.current.on("new-request", (data) => {
+          console.log("New connection request:", data);
+          fetchConnections();
+          alert(`New request from ${data.from}: ${data.message}`);
+        });
+      }
     }
 
     if (presenceRefreshRef.current) clearInterval(presenceRefreshRef.current);
@@ -134,6 +144,14 @@ export default function Connections() {
     }
   };
 
+  useEffect(() => {
+    return () => {
+      if (socketRef.current && user?.role === "lawyer") {
+        socketRef.current.emit("lawyer-offline", user.id);
+      }
+    };
+  }, [user]);
+
   const sendChat = () => {
     if (!chatInput.trim() || !activeConnection) return;
     const msg = {
@@ -146,32 +164,7 @@ export default function Connections() {
     setChatInput("");
   };
 
-  const dummyConnections = [
-    {
-      _id: "1",
-      user: { name: "Test User" },
-      lawyer: { name: "Disha Sonar" },
-      status: "pending",
-      createdAt: new Date(Date.now() - 86400000).toISOString(),
-    },
-    {
-      _id: "2",
-      user: { name: "Test User" },
-      lawyer: { name: "Chetana Chaudhari" },
-      status: "accepted",
-      createdAt: new Date(Date.now() - 3 * 86400000).toISOString(),
-    },
-    {
-      _id: "3",
-      user: { name: "Test User" },
-      lawyer: { name: "Abhilasha Takale" },
-      status: "rejected",
-      createdAt: new Date(Date.now() - 7 * 86400000).toISOString(),
-    },
-  ];
-
-  const allConnections =
-    connections.length > 0 ? connections : dummyConnections;
+  const allConnections = connections;
   const filteredConnections = allConnections.filter((c) => {
     const statusMatch = statusFilter === "all" || c.status === statusFilter;
     const lawyerMatch = c.lawyer?.name
@@ -207,8 +200,6 @@ export default function Connections() {
       <div className="space-y-3">
         {filteredConnections.map((c) => {
           const contactId = user?.role === "lawyer" ? c.user?._id : c.lawyer?._id;
-          const contactName = user?.role === "lawyer" ? c.user?.name : c.lawyer?.name;
-          const contactPresence = getPresence(contactId);
           const isContactOnline = isOnline(contactId);
           const lastSeenText = getLastSeen(contactId);
 
@@ -308,7 +299,6 @@ export default function Connections() {
       {chatOpen && activeConnection && (() => {
         const otherPersonId = user?.id === activeConnection.lawyer?.id ? activeConnection.user?._id : activeConnection.lawyer?._id;
         const otherPersonName = user?.id === activeConnection.lawyer?.id ? activeConnection.user?.name : activeConnection.lawyer?.name;
-        const otherPersonPresence = getPresence(otherPersonId);
         const isOtherPersonOnline = isOnline(otherPersonId);
         const otherPersonLastSeen = getLastSeen(otherPersonId);
 

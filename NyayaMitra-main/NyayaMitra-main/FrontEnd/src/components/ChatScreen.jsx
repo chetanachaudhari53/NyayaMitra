@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useCallback } from "react";
 import api from "../utils/api";
 import { useLanguage } from "../context/LanguageContext";
 import { usePresence } from "../context/PresenceContext";
@@ -164,9 +164,9 @@ export default function ChatScreen() {
       }
       setIsListening(false);
     }
-  }, [chatLanguage]);
+  }, [chatLanguage, isListening]);
 
-  const startListening = () => {
+  const startListening = useCallback(() => {
     const rec = recognitionRef.current;
     if (!rec) return;
     try {
@@ -176,9 +176,9 @@ export default function ChatScreen() {
     } catch {
       // ignore repeated starts
     }
-  };
+  }, [chatLanguage]);
 
-  const stopListening = () => {
+  const stopListening = useCallback(() => {
     const rec = recognitionRef.current;
     if (!rec) return;
     try {
@@ -187,9 +187,9 @@ export default function ChatScreen() {
       // ignore errors when stopping
     }
     setIsListening(false);
-  };
+  }, []);
 
-  const speakText = (text, langCode) => {
+  const speakText = useCallback((text, langCode) => {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
     if (!text) return;
     try {
@@ -202,7 +202,7 @@ export default function ChatScreen() {
     } catch {
       // no-op
     }
-  };
+  }, [chatLanguage]);
 
   useEffect(() => {
     if (!speakRepliesEnabled) return;
@@ -210,7 +210,7 @@ export default function ChatScreen() {
     if (lastBot && lastBot.text) {
       speakText(lastBot.text, chatLanguage);
     }
-  }, [messages, speakRepliesEnabled, chatLanguage]);
+  }, [messages, speakRepliesEnabled, speakText, chatLanguage]);
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -237,7 +237,7 @@ export default function ChatScreen() {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
     };
-  }, [voiceInputEnabled, chatLanguage]);
+  }, [voiceInputEnabled, chatLanguage, startListening, stopListening]);
 
   const sendMessage = async () => {
     if (!input && !file) return;

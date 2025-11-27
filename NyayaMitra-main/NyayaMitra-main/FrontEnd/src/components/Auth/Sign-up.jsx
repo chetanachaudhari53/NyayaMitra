@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
+// eslint-disable-next-line no-unused-vars
 import { motion } from "framer-motion";
 import api from "../../utils/api";
 
@@ -10,8 +11,11 @@ export default function SignupScreen() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [phone, setPhone] = useState("");
+  const [specialization, setSpecialization] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
   const navigate = useNavigate();
 
   const handleSignup = async (e) => {
@@ -40,18 +44,36 @@ export default function SignupScreen() {
       setLoading(false);
       return;
     }
+    
+    if (role === "lawyer") {
+      if (!phone.trim()) {
+        setError("Phone number is required for lawyer registration");
+        setLoading(false);
+        return;
+      }
+      if (!specialization.trim()) {
+        setError("Please specify your legal specialization");
+        setLoading(false);
+        return;
+      }
+    }
 
     try {
       const res = await api.post("/users/signup", {
         name,
         email,
         password,
+        phone,
         role,
         language,
         location,
+        specialization: role === "lawyer" ? specialization : undefined,
       });
       console.log("Signup success:", res.data);
-      navigate("/login");
+      setSuccess(role === "lawyer" 
+        ? "✓ Signup successful! Your application has been submitted to admin for review." 
+        : "✓ Signup successful! Redirecting to login...");
+      setTimeout(() => navigate("/login"), 2000);
     } catch (err) {
       console.error("Signup failed:", err);
       
@@ -115,6 +137,16 @@ export default function SignupScreen() {
               </motion.div>
             )}
 
+            {success && (
+              <motion.div
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="mb-4 p-4 bg-green-50 border border-green-200 text-green-700 rounded-lg text-sm"
+              >
+                {success}
+              </motion.div>
+            )}
+
             <form className="space-y-5" onSubmit={handleSignup}>
               {/* Name */}
               <motion.div variants={containerVariants}>
@@ -171,6 +203,25 @@ export default function SignupScreen() {
                   }}
                   placeholder="Minimum 6 characters"
                   required
+                />
+              </motion.div>
+
+              {/* Phone */}
+              <motion.div variants={containerVariants}>
+                <label className="block mb-2 text-sm font-semibold" style={{ color: "var(--light-text)" }}>
+                  Phone Number {role === "lawyer" && "(Required for lawyers)"}
+                </label>
+                <input
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  className="w-full p-3 rounded-lg border border-accent-light focus:border-accent outline-none transition"
+                  style={{
+                    backgroundColor: "var(--soft-gray)",
+                    color: "var(--light-text)"
+                  }}
+                  placeholder="+91 98765 43210"
+                  required={role === "lawyer"}
                 />
               </motion.div>
 
@@ -265,6 +316,37 @@ export default function SignupScreen() {
                   required
                 />
               </motion.div>
+
+              {/* Specialization (for lawyers only) */}
+              {role === "lawyer" && (
+                <motion.div variants={containerVariants}>
+                  <label className="block mb-2 text-sm font-semibold" style={{ color: "var(--light-text)" }}>
+                    Legal Specialization
+                  </label>
+                  <select
+                    value={specialization}
+                    onChange={(e) => setSpecialization(e.target.value)}
+                    className="w-full p-3 rounded-lg border border-accent-light focus:border-accent outline-none transition"
+                    style={{
+                      backgroundColor: "var(--soft-gray)",
+                      color: "var(--light-text)"
+                    }}
+                    required
+                  >
+                    <option value="">Select a specialization</option>
+                    <option value="Family Law">Family Law</option>
+                    <option value="Corporate Law">Corporate Law</option>
+                    <option value="Criminal Law">Criminal Law</option>
+                    <option value="Real Estate">Real Estate</option>
+                    <option value="Labor Law">Labor Law</option>
+                    <option value="Tax Law">Tax Law</option>
+                    <option value="Intellectual Property">Intellectual Property</option>
+                    <option value="Immigration Law">Immigration Law</option>
+                    <option value="Banking & Finance">Banking & Finance</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </motion.div>
+              )}
 
               {/* Submit Button */}
               <motion.button

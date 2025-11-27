@@ -9,6 +9,7 @@ var debug = require('debug')('backend:server');
 var http = require('http');
 var { Server } = require('socket.io');
 const Connection = require('../models/Connection');
+const connectionsRouter = require('../routes/connections');
 
 /**
  * Get port from environment and store in Express.
@@ -40,8 +41,22 @@ const io = new Server(server, {
   },
 });
 
+// Register IO instance with connections router for real-time requests
+connectionsRouter.setIO(io);
+
 io.on('connection', (socket) => {
   console.log('Socket connected:', socket.id);
+  
+  // Allow lawyers to join a room to receive requests
+  socket.on('lawyer-online', (lawyerId) => {
+    socket.join(`lawyer-${lawyerId}`);
+    console.log(`Lawyer ${lawyerId} joined room`);
+  });
+  
+  socket.on('lawyer-offline', (lawyerId) => {
+    socket.leave(`lawyer-${lawyerId}`);
+    console.log(`Lawyer ${lawyerId} left room`);
+  });
 
   socket.on('join', async ({ room }) => {
     socket.join(room);

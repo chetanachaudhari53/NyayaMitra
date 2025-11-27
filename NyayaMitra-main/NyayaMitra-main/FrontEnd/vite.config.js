@@ -13,5 +13,18 @@ export default defineConfig({
         rewrite: (path) => path.replace(/^\/api/, '')
       }
     }
+  },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'vendor': ['react', 'react-dom', 'react-router-dom'],
+          'framer': ['framer-motion'],
+          'socket': ['socket.io-client'],
+          'ui': ['lucide-react'],
+        }
+      }
+    },
+    chunkSizeWarningLimit: 1000,
   }
 })

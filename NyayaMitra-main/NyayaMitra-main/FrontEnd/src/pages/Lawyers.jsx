@@ -17,14 +17,23 @@ export default function Lawyers() {
   const [filterSpecialization, setFilterSpecialization] = useState("All");
   const navigate = useNavigate();
 
+  const user = typeof window !== "undefined" ? JSON.parse(localStorage.getItem("user") || "null") : null;
+
+  useEffect(() => {
+    if (user?.role === "lawyer") {
+      navigate("/connections");
+      return;
+    }
+  }, [user, navigate]);
+
   const specializations = [
-    getContent("All", "सभी", "सर्व"),
-    getContent("Family", "परिवार", "कुटुंब"),
-    getContent("Property", "संपत्ति", "मालमत्ता"),
-    getContent("Tax", "कर", "कर"),
-    getContent("Criminal", "अपराधी", "गुन्हेगारी"),
-    getContent("Labor", "श्रम", "श्रम"),
-    getContent("Cyber", "साइबर", "सायबर"),
+    { key: "All", label: getContent("All", "सभी", "सर्व") },
+    { key: "Family", label: getContent("Family", "परिवार", "कुटुंब") },
+    { key: "Property", label: getContent("Property", "संपत्ति", "मालमत्ता") },
+    { key: "Tax", label: getContent("Tax", "कर", "कर") },
+    { key: "Criminal", label: getContent("Criminal", "अपराधी", "गुन्हेगारी") },
+    { key: "Labor", label: getContent("Labor", "श्रम", "श्रम") },
+    { key: "Cyber", label: getContent("Cyber", "साइबर", "सायबर") },
   ];
 
   useEffect(() => {
@@ -66,13 +75,14 @@ export default function Lawyers() {
     }
   };
 
-  const specValue = filterSpecialization[language] || filterSpecialization;
   const filteredLawyers =
-    specValue === "All"
+    filterSpecialization === "All"
       ? lawyers
       : lawyers.filter((l) => {
-          const lawyerSpec = l.specialization?.[language] || l.specialization;
-          return lawyerSpec === specValue;
+          const lawyerSpec = typeof l.specialization === "string" 
+            ? l.specialization 
+            : l.specialization?.[language] || l.specialization?.en;
+          return lawyerSpec === filterSpecialization;
         });
 
   const getText = (obj) => obj?.[language] || obj?.en || obj;
@@ -101,14 +111,14 @@ export default function Lawyers() {
             Filter by specialization:
           </p>
           <div className="flex flex-wrap gap-3">
-            {specializations.map((spec, idx) => {
-              const specText = getText(spec);
+            {specializations.map((spec) => {
+              const specText = getText(spec.label);
               return (
                 <button
-                  key={idx}
-                  onClick={() => setFilterSpecialization(spec)}
+                  key={spec.key}
+                  onClick={() => setFilterSpecialization(spec.key)}
                   className={`px-6 py-2 rounded-full font-semibold transition-all ${
-                    filterSpecialization === spec
+                    filterSpecialization === spec.key
                       ? "bg-gradient-to-r from-orange-500 to-orange-600 text-black shadow-lg shadow-orange-500/30"
                       : "bg-gray-800 text-white border border-gray-600 hover:border-orange-400 hover:text-orange-400"
                   }`}
@@ -165,15 +175,9 @@ export default function Lawyers() {
 
                   {/* Profile Info */}
                   <div className="px-6 pb-6">
-                    <div className="flex justify-between items-start mb-4 -mt-10 relative z-10">
+                    <div className="flex items-start mb-4 -mt-10 relative z-10">
                       <div className="w-20 h-20 bg-gradient-to-br from-orange-400 to-orange-600 rounded-xl flex items-center justify-center text-3xl font-bold shadow-lg border-2 border-gray-900">
                         {lawyer.name?.charAt(0)?.toUpperCase() || "L"}
-                      </div>
-                      <div className="text-right">
-                        <div className="text-sm font-semibold text-orange-400">
-                          ★★★★★
-                        </div>
-                        <div className="text-xs text-gray-500">5.0/5</div>
                       </div>
                     </div>
 
@@ -182,7 +186,7 @@ export default function Lawyers() {
                       {lawyer.specialization || "General Law"}
                     </p>
                     <p className="text-gray-400 text-sm mb-4 line-clamp-2">
-                      {lawyer.location || "India"}
+                       {lawyer.location || "India"}
                     </p>
 
                     {/* Contact Info */}
@@ -205,28 +209,6 @@ export default function Lawyers() {
                           </a>
                         </div>
                       )}
-                    </div>
-
-                    {/* Stats */}
-                    <div className="grid grid-cols-3 gap-3 py-3 border-y border-gray-700/50 mb-4">
-                      <div className="text-center">
-                        <div className="text-lg font-bold text-orange-400">
-                          {lawyer.experience || "8"}+
-                        </div>
-                        <div className="text-xs text-gray-500">Years</div>
-                      </div>
-                      <div className="text-center">
-                        <div className="text-lg font-bold text-orange-400">
-                          {lawyer.casesResolved || "250"}+
-                        </div>
-                        <div className="text-xs text-gray-500">Cases</div>
-                      </div>
-                      <div className="text-center">
-                        <div className="text-lg font-bold text-orange-400">
-                          {lawyer.rating || "98"}%
-                        </div>
-                        <div className="text-xs text-gray-500">Rating</div>
-                      </div>
                     </div>
 
                     {/* Feedback Message */}
@@ -274,30 +256,6 @@ export default function Lawyers() {
               ))}
             </div>
 
-            {/* Stats Footer */}
-            <div className="mt-16 bg-gray-900/50 backdrop-blur-sm rounded-2xl p-8 border border-gray-700/50 text-center">
-              <h3 className="text-3xl font-bold mb-6">Our Lawyer Network</h3>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                <div className="p-4">
-                  <div className="text-4xl font-bold bg-gradient-to-r from-orange-400 to-orange-600 bg-clip-text text-transparent mb-2">
-                    {lawyers.length}+
-                  </div>
-                  <p className="text-gray-400 font-semibold">Verified Lawyers</p>
-                </div>
-                <div className="p-4">
-                  <div className="text-4xl font-bold bg-gradient-to-r from-orange-400 to-orange-600 bg-clip-text text-transparent mb-2">
-                    50+
-                  </div>
-                  <p className="text-gray-400 font-semibold">Legal Fields</p>
-                </div>
-                <div className="p-4">
-                  <div className="text-4xl font-bold bg-gradient-to-r from-orange-400 to-orange-600 bg-clip-text text-transparent mb-2">
-                    10K+
-                  </div>
-                  <p className="text-gray-400 font-semibold">Happy Clients</p>
-                </div>
-              </div>
-            </div>
           </div>
         </section>
       )}

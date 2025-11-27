@@ -26,10 +26,19 @@ function auth(req, res, next) {
   }
 }
 
+function adminAuth(req, res, next) {
+  auth(req, res, () => {
+    if (req.user.role !== 'admin') {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+    next();
+  });
+}
+
 // Signup
 router.post("/signup", async (req, res) => {
   try {
-    const { name, email, password, role, language, location } = req.body;
+    const { name, email, password, role, language, location, specialization } = req.body;
     const existingUser = await User.findOne({ email });
     if (existingUser)
       return res.status(400).json({ message: "Email already exists" });
@@ -41,10 +50,12 @@ router.post("/signup", async (req, res) => {
       role,
       language,
       location,
+      specialization: role === "lawyer" ? specialization : undefined,
       verified: role === "lawyer" ? false : true,
+      lawyerStatus: role === "lawyer" ? "pending" : null,
     });
     await user.save();
-    res.status(201).json({ message: "Signup successful" });
+    res.status(201).json({ message: "Signup successful. Awaiting admin approval." });
   } catch (err) {
     res.status(500).json({ message: "Server error", error: err.message });
   }
@@ -118,18 +129,96 @@ router.get("/auth/debug", (req, res) => {
   });
 });
 
-// Get all verified lawyers
+// Get all approved lawyers (public endpoint)
 router.get("/lawyers", async (req, res) => {
   try {
-    const lawyers = await User.find({ role: "lawyer", verified: true }).select(
-      "-password"
-    );
+    const lawyers = await User.find({ 
+      role: "lawyer", 
+      lawyerStatus: "approved" 
+    }).select("-password -lawyerStatus -lawyerVerificationNotes -approvedBy -approvedAt");
     res.json({ lawyers });
   } catch (err) {
     res.status(500).json({ message: "Server error", error: err.message });
   }
 });
 
+// Admin: Get pending lawyer requests
+router.get("/admin/lawyers/pending", adminAuth, async (req, res) => {
+  try {
+    const pendingLawyers = await User.find({ 
+      role: "lawyer", 
+      lawyerStatus: "pending" 
+    }).select("-password");
+    res.json({ lawyers: pendingLawyers });
+  } catch (err) {
+    res.status(500).json({ message: "Server error", error: err.message });
+  }
+});
+
+// Admin: Get all lawyers (approved + rejected + pending)
+router.get("/admin/lawyers", adminAuth, async (req, res) => {
+  try {
+    const { status } = req.query; // pending, approved, rejected, or all
+    const query = { role: "lawyer" };
+    if (status && status !== "all") {
+      query.lawyerStatus = status;
+    }
+    const lawyers = await User.find(query)
+      .populate("approvedBy", "name email")
+      .select("-password");
+    res.json({ lawyers });
+  } catch (err) {
+    res.status(500).json({ message: "Server error", error: err.message });
+  }
+});
+
+// Admin: Approve lawyer
+router.patch("/admin/lawyers/:id/approve", adminAuth, async (req, res) => {
+  try {
+    const { notes } = req.body;
+    const lawyer = await User.findByIdAndUpdate(
+      req.params.id,
+      {
+        lawyerStatus: "approved",
+        approvedBy: req.user.id,
+        approvedAt: new Date(),
+        lawyerVerificationNotes: notes || "",
+        verified: true,
+      },
+      { new: true }
+    ).select("-password");
+    
+    if (!lawyer) return res.status(404).json({ message: "Lawyer not found" });
+    res.json({ message: "Lawyer approved successfully", lawyer });
+  } catch (err) {
+    res.status(500).json({ message: "Server error", error: err.message });
+  }
+});
+
+// Admin: Reject lawyer
+router.patch("/admin/lawyers/:id/reject", adminAuth, async (req, res) => {
+  try {
+    const { reason } = req.body;
+    const lawyer = await User.findByIdAndUpdate(
+      req.params.id,
+      {
+        lawyerStatus: "rejected",
+        lawyerVerificationNotes: reason || "",
+      },
+      { new: true }
+    ).select("-password");
+    
+    if (!lawyer) return res.status(404).json({ message: "Lawyer not found" });
+    res.json({ message: "Lawyer rejected", lawyer });
+  } catch (err) {
+    res.status(500).json({ message: "Server error", error: err.message });
+  }
+});
+
+// Debug endpoint to check authentication status (remove in production)
+// router.get("/auth/debug", (req, res) => { ... });
+
 module.exports = router;
 module.exports.auth = auth;
+module.exports.adminAuth = adminAuth;
 module.exports.getTokenFromReq = getTokenFromReq;

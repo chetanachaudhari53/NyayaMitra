@@ -4,7 +4,9 @@
   "private": true,
   "scripts": {
     "start": "node ./bin/www",
+    "seed:admin": "node ./scripts/seed-admin.js",
     "seed:lawyers": "node ./scripts/seedLawyers.js",
+    "seed:all": "npm run seed:admin && npm run seed:lawyers",
     "seed:laws": "node ./scripts/seedLaws.js",
     "import:laws": "node ./scripts/importLawsFromJson.js",
     "download:milpac": "node ./scripts/downloadMILPaC.js",
@@ -29,7 +31,7 @@
     "pdf-parse": "^1.1.1",
     "socket.io": "^4.8.1",
     "tesseract.js": "^5.1.1",
-    "uuid": "^9.0.0"
+    "uuid": "^9.0.1"
   },
   "devDependencies": {
     "nodemon": "^3.1.10"

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
+// eslint-disable-next-line no-unused-vars
 import { motion } from "framer-motion";
 import api from "../utils/api";
 import { useLanguage } from "../context/LanguageContext";
@@ -53,10 +54,14 @@ export default function Header() {
     }
   };
 
-  const navLinks = role === "lawyer" 
+  const navLinks = role === "admin"
+    ? [
+        { to: "/admin", label: "🔧 Admin", highlight: true },
+        { to: "/chat", label: t("chat") },
+      ]
+    : role === "lawyer" 
     ? [
         { to: "/connections", label: t("connections") },
-        { to: "/lawyers", label: t("lawyers") },
         { to: "/chat", label: t("chat") },
       ]
     : user 
@@ -95,7 +100,11 @@ export default function Header() {
             <Link
               key={link.to}
               to={link.to}
-              className="px-3 py-2 rounded-lg text-gray-300 hover:text-orange-400 hover:bg-orange-400/10 transition text-sm font-medium"
+              className={`px-3 py-2 rounded-lg transition text-sm font-medium ${
+                link.highlight
+                  ? "text-orange-400 hover:bg-orange-400/20 bg-orange-400/10"
+                  : "text-gray-300 hover:text-orange-400 hover:bg-orange-400/10"
+              }`}
             >
               {link.label}
             </Link>

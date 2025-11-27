@@ -66,10 +66,7 @@ app.set("trust proxy", 1);
 // MongoDB connection
 const mongoUri =
   process.env.MONGODB_URI || "mongodb://localhost:27017/NyayaMitra";
-mongoose.connect(mongoUri, {
-  useNewUrlParser: true,
-  useUnifiedTopology: true,
-});
+mongoose.connect(mongoUri);
 
 mongoose.connection.on("connected", () => {
   console.log("MongoDB connected");
@@ -81,6 +78,18 @@ mongoose.connection.on("connected", () => {
 
 mongoose.connection.on("error", (err) => {
   console.error("MongoDB connection error:", err);
+});
+
+app.set('mongoConnected', false);
+mongoose.connection.on("connected", () => {
+  app.set('mongoConnected', true);
+});
+
+app.use((req, res, next) => {
+  if (!mongoose.connection.readyState) {
+    return res.status(503).json({ error: "Database unavailable. Please ensure MongoDB is running." });
+  }
+  next();
 });
 
 app.use("/", indexRouter);

@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useCallback } from "react";
 
 const PresenceContext = createContext();
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const usePresence = () => {
   const context = useContext(PresenceContext);
   if (!context) {

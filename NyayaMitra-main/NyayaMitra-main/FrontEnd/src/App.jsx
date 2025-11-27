@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import { LanguageProvider } from "./context/LanguageContext";
 import { PresenceProvider } from "./context/PresenceContext";
@@ -15,6 +15,7 @@ import Connections from "./pages/Connections";
 import Header from "./components/Header";
 import AuthGate from "./components/Auth/AuthGate";
 import Lawyers from "./pages/Lawyers";
+import AdminDashboard from "./pages/AdminDashboard";
 import ScrollToTop from "./components/ScrollToTop";
 
 function App() {
@@ -39,6 +40,7 @@ function App() {
               <Route path="/chat" element={<AuthGate><ChatScreen /></AuthGate>} />
               <Route path="/lawyers" element={<AuthGate><Lawyers /></AuthGate>} />
               <Route path="/connections" element={<AuthGate><Connections /></AuthGate>} />
+              <Route path="/admin" element={<AuthGate><AdminDashboard /></AuthGate>} />
 
               {/* 404 fallback - redirect to home */}
               <Route path="*" element={<Landing />} />
