@@ -2,31 +2,12 @@ const express = require('express');
 const router = express.Router();
 const Connection = require('../models/Connection');
 const User = require('../models/User');
-const jwt = require('jsonwebtoken');
+const { auth } = require('./users');
 let io = null;
 
 router.setIO = (ioInstance) => {
   io = ioInstance;
 };
-
-function getTokenFromReq(req) {
-  const header = req.headers['authorization'];
-  if (header && header.startsWith('Bearer ')) return header.replace('Bearer ', '');
-  if (req.cookies && req.cookies.token) return req.cookies.token;
-  return null;
-}
-
-function auth(req, res, next) {
-  const token = getTokenFromReq(req);
-  if (!token) return res.status(401).json({ message: 'No token' });
-  try {
-    const decoded = jwt.verify(token, 'NyayaMitra_secret');
-    req.user = decoded;
-    next();
-  } catch (err) {
-    res.status(401).json({ message: 'Invalid token' });
-  }
-}
 
 // Request connection to a lawyer
 router.post('/request', auth, async (req, res) => {
@@ -75,12 +56,37 @@ router.post('/request', auth, async (req, res) => {
 router.patch('/:id/status', auth, async (req, res) => {
   try {
     const { status } = req.body; // accepted | rejected | closed
-    const connection = await Connection.findById(req.params.id);
+    const connection = await Connection.findById(req.params.id).populate('user lawyer', 'name email role');
     if (!connection) return res.status(404).json({ message: 'Not found' });
-    // Only the involved lawyer can change status (simple check)
-    if (String(connection.lawyer) !== String(req.user.id)) {
+    
+    // Only the involved lawyer can change status
+    if (String(connection.lawyer._id) !== String(req.user.id)) {
       return res.status(403).json({ message: 'Forbidden' });
     }
+
+    const Chat = require('../models/Chat');
+    
+    // If accepted, ensure a Chat object exists between them
+    if (status === 'accepted') {
+      const existingChat = await Chat.findOne({ 
+        user: connection.user._id, 
+        lawyer: connection.lawyer._id 
+      });
+      
+      if (!existingChat) {
+        const newChat = new Chat({
+          user: connection.user._id,
+          lawyer: connection.lawyer._id,
+          messages: [{
+            sender: 'bot',
+            text: `Connection accepted! You can now chat with Lawyer ${connection.lawyer.name}.`,
+            language: 'en'
+          }]
+        });
+        await newChat.save();
+      }
+    }
+
     connection.status = status;
     await connection.save();
     res.json(connection);
@@ -90,12 +96,44 @@ router.patch('/:id/status', auth, async (req, res) => {
 });
 
 // List my connections (as user or lawyer)
+router.get('/', auth, async (req, res) => {
+  try {
+    const connections = await Connection.find({
+      $or: [{ user: req.user.id }, { lawyer: req.user.id }],
+    }).populate('user lawyer', 'name email role');
+    res.json({ connections });
+  } catch (err) {
+    res.status(500).json({ message: 'Server error', error: err.message });
+  }
+});
+
+// List my connections (as user or lawyer) - alias
 router.get('/mine', auth, async (req, res) => {
   try {
     const connections = await Connection.find({
       $or: [{ user: req.user.id }, { lawyer: req.user.id }],
     }).populate('user lawyer', 'name email role');
     res.json({ connections });
+  } catch (err) {
+    res.status(500).json({ message: 'Server error', error: err.message });
+  }
+});
+
+// Get connection messages with optional search
+router.get('/:id/messages', auth, async (req, res) => {
+  try {
+    const conn = await Connection.findById(req.params.id);
+    if (!conn) return res.status(404).json({ message: 'Connection not found' });
+    const isParticipant =
+      String(conn.user) === String(req.user.id) || String(conn.lawyer) === String(req.user.id);
+    if (!isParticipant) return res.status(403).json({ message: 'Forbidden' });
+
+    let messages = conn.messages || [];
+    const q = (req.query.q || '').trim().toLowerCase();
+    if (q) {
+      messages = messages.filter((m) => (m.text || '').toLowerCase().includes(q));
+    }
+    res.json({ messages });
   } catch (err) {
     res.status(500).json({ message: 'Server error', error: err.message });
   }

@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
 import api from "../../utils/api";
+import { useAuth } from "../../context/AuthContext";
 
 export default function AuthGate({ children }) {
+  const { user, setUser, logout, loading: authLoading } = useAuth();
   const [loading, setLoading] = useState(true);
   const [authed, setAuthed] = useState(false);
   const [error, setError] = useState(null);
@@ -12,9 +14,9 @@ export default function AuthGate({ children }) {
   useEffect(() => {
     const check = async () => {
       try {
-        // Check if we have a user in localStorage
-        const userStr = localStorage.getItem("user");
-        if (!userStr) {
+        // Check if we have a user in context
+        const storedUser = localStorage.getItem("user");
+        if (!storedUser) {
           console.log("No user found in localStorage");
           setAuthed(false);
           setLoading(false);
@@ -24,38 +26,38 @@ export default function AuthGate({ children }) {
         // Verify with backend
         const response = await api.get("/users/auth/me");
         if (response.data && response.data.user) {
-          // Update user data in localStorage with fresh data
+          // Update user data in context with fresh data
+          setUser(response.data.user);
           localStorage.setItem("user", JSON.stringify(response.data.user));
           setAuthed(true);
-          setError(null); // Clear any previous errors
+          setError(null);
         } else {
           setAuthed(false);
           setError("Invalid response from server");
+          logout();
         }
       } catch (err) {
         console.error("Auth check failed:", err);
 
-        // If we haven't exceeded max retries, try again after a short delay
         if (retryCount < MAX_RETRIES) {
           console.log(`Retry attempt ${retryCount + 1}/${MAX_RETRIES}`);
           setRetryCount((prev) => prev + 1);
-          setTimeout(() => check(), 1000); // Wait 1 second before retrying
-          return; // Don't update state yet
+          return;
         }
 
         setAuthed(false);
         setError(err.response?.data?.message || "Authentication failed");
-        // Clear invalid user data
-        localStorage.removeItem("user");
+        logout();
       } finally {
-        if (retryCount >= MAX_RETRIES || authed) {
-          setLoading(false);
-        }
+        setLoading(false);
       }
     };
 
-    check();
-  }, [retryCount, authed]);
+    if (!authLoading) {
+      check();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [retryCount, authLoading]);
 
   if (loading) {
     return (

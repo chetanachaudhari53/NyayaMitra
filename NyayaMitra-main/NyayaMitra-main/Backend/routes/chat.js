@@ -3,7 +3,7 @@ const router = express.Router();
 const Chat = require('../models/Chat');
 const Law = require('../models/Law');
 const jwt = require('jsonwebtoken');
-const { GoogleGenerativeAI } = require('@google/generative-ai');
+const { HfInference } = require('@huggingface/inference');
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
@@ -30,54 +30,127 @@ function auth(req, res, next) {
   }
 }
 
-const genAI = process.env.GEMINI_API_KEY
-  ? new GoogleGenerativeAI(process.env.GEMINI_API_KEY)
-  : null;
-
-console.log('Gemini initialized?', !!genAI);
-
-function extractTextFromGeminiResponse(result) {
-  if (typeof result?.text === 'function') {
-    return result.text();
+// Initialize Hugging Face with sanitized API key
+const rawHFKey = process.env.HUGGINGFACE_API_KEY;
+let hf = null;
+if (rawHFKey && typeof rawHFKey === 'string') {
+  const sanitized = rawHFKey.trim().replace(/^"|"$/g, '');
+  try {
+    hf = new HfInference(sanitized);
+  } catch (e) {
+    console.error('Failed to initialize Hugging Face in chat router:', e?.message || e);
+    hf = null;
   }
-  if (typeof result?.response?.text === 'function') {
-    return result.response.text();
-  }
-  if (result?.response?.candidates?.[0]?.content?.parts?.[0]?.text) {
-    return result.response.candidates[0].content.parts[0].text;
-  }
-  return null;
 }
 
-async function callGeminiWithRetry(model, prompt, maxRetries = 3) {
+console.log('Hugging Face initialized in chat router?', !!hf);
+
+async function callHFWithRetry(prompt, systemPrompt = "You are NyayaMitra, an AI legal assistant for India.", maxRetries = 3) {
+  if (!hf) throw new Error('Hugging Face API not initialized. Check HUGGINGFACE_API_KEY.');
+  
+  // ordered by preference; more models increase chances of working on free tier
+  const models = [
+    "Qwen/Qwen2.5-7B-Instruct",
+    "microsoft/Phi-3-mini-4k-instruct",
+    "meta-llama/Llama-3.2-1B-Instruct",
+    "google/gemma-2-2b-it"
+  ];
+
   let lastError;
-  for (let attempt = 1; attempt <= maxRetries; attempt++) {
-    try {
-      const result = await model.generateContent(prompt);
-      return result;
-    } catch (error) {
-      lastError = error;
-      const statusCode = error.status || error.response?.status;
-      
-      if (statusCode === 503 && attempt < maxRetries) {
-        const delayMs = Math.min(1000 * Math.pow(2, attempt - 1), 10000);
-        console.log(`Gemini 503 error. Retry ${attempt}/${maxRetries} in ${delayMs}ms...`);
-        await new Promise(resolve => setTimeout(resolve, delayMs));
-      } else {
-        throw error;
+  
+  for (const model of models) {
+    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+      try {
+        console.log(`⏳ Attempting ${model} (retry ${attempt - 1})...`);
+        const response = await hf.chatCompletion({
+          model: model,
+          messages: [
+            { role: "system", content: systemPrompt },
+            { role: "user", content: prompt }
+          ],
+          max_tokens: 1500,
+          temperature: 0.7,
+          // increase timeout to 60s to avoid intermittent HTTP timeouts on free tier
+          requestOptions: { timeout: 60000 }
+        });
+
+        if (response?.choices?.[0]?.message?.content) {
+          return response.choices[0].message.content;
+        }
+        throw new Error('Empty response from model');
+
+      } catch (error) {
+        lastError = error;
+        const statusCode = error.status || error.response?.status;
+        const msg = error.message || (error.response && JSON.stringify(error.response.data)) || ''; 
+
+        // treat generic HTTP/provider errors (no status) as retryable network failures
+        const isNetworkError = msg.toLowerCase().includes('http error') || msg.toLowerCase().includes('network');
+
+        if ((statusCode === 429 || statusCode >= 500 || (!statusCode && isNetworkError)) && attempt < maxRetries) {
+          const baseDelay = statusCode === 503 ? 5000 : 2000;
+          const delayMs = Math.min(baseDelay * Math.pow(2, attempt - 1), 20000);
+          console.log(`Hugging Face ${statusCode || 'network'} error on ${model}: ${msg.split('\n')[0]}. retrying in ${delayMs}ms`);
+          await new Promise((resolve) => setTimeout(resolve, delayMs));
+          continue;
+        }
+
+        console.log(`⚠️  Model ${model} failed on attempt ${attempt}:`);
+        console.log(error);
+        console.log('Moving to next model if available...');
+        break;
       }
     }
   }
   throw lastError;
 }
 
+// List all chats for the logged-in user
+router.get('/history', auth, async (req, res) => {
+  try {
+    const chats = await Chat.find({ 
+      $or: [
+        { user: req.user.id },
+        { lawyer: req.user.id }
+      ]
+    })
+      .populate('user lawyer', 'name email role')
+      .select('messages user lawyer createdAt updatedAt')
+      .sort({ updatedAt: -1 });
+    
+    // Format for sidebar: id, last message snippet, date, and other person info
+    const history = chats.map(c => {
+      const lastMsg = c.messages.length > 0 ? c.messages[c.messages.length - 1].text : "Empty chat";
+      const otherPerson = req.user.id === c.user?._id.toString() ? c.lawyer : c.user;
+      
+      return {
+        _id: c._id,
+        snippet: lastMsg.substring(0, 40) + (lastMsg.length > 40 ? "..." : ""),
+        date: c.updatedAt,
+        otherPerson: otherPerson ? { name: otherPerson.name, role: otherPerson.role } : { name: "NyayaMitra AI", role: "bot" }
+      };
+    });
+    
+    res.json(history);
+  } catch (err) {
+    res.status(500).json({ message: 'Server error', error: err.message });
+  }
+});
+
 router.post('/start', auth, async (req, res) => {
   try {
+    console.log('Chat start request from user:', req.user.id);
     const { lawyerId } = req.body;
-    const chat = new Chat({ user: req.user.id, lawyer: lawyerId || null, messages: [] });
+    const chat = new Chat({ 
+      user: req.user.id, 
+      lawyer: lawyerId || null, 
+      messages: [] 
+    });
     await chat.save();
+    console.log('Chat created successfully:', chat._id);
     res.status(201).json(chat);
   } catch (err) {
+    console.error('Chat start error:', err.message, err.stack);
     res.status(500).json({ message: 'Server error', error: err.message });
   }
 });
@@ -97,10 +170,10 @@ router.post('/:chatId/message', auth, async (req, res) => {
     const chat = await Chat.findById(req.params.chatId);
     if (!chat) return res.status(404).json({ message: 'Chat not found' });
 
-    chat.messages.push({ sender, text: text.trim() });
+    chat.messages.push({ sender, text: text.trim(), language: language || 'en' });
     await chat.save();
 
-    if (sender === 'user' && !chat.lawyer && genAI) {
+    if (sender === 'user' && !chat.lawyer && hf) {
       const targetLanguage = (language || 'en').toLowerCase();
       const languageName = mapLanguageCodeToName(targetLanguage);
 
@@ -118,11 +191,10 @@ router.post('/:chatId/message', auth, async (req, res) => {
       }
 
       try {
-        if (!genAI) {
-          throw new Error('Gemini API not initialized. Check GEMINI_API_KEY.');
+        if (!hf) {
+          throw new Error('Hugging Face API not initialized. Check HUGGINGFACE_API_KEY.');
         }
         
-        const model = genAI.getGenerativeModel({ model: 'gemini-2.0-flash' });
         let prompt;
         let citations = [];
 
@@ -131,7 +203,7 @@ router.post('/:chatId/message', auth, async (req, res) => {
             .map((l, i) => `(${i + 1}) ${l.act}${l.section ? ' - Section ' + l.section : ''}${l.title ? ': ' + l.title : ''}\n${(l.text || '').slice(0, 800)}`)
             .join('\n\n');
 
-          prompt = `You are NyayaMitra, an AI legal assistant for India. Always respond in ${languageName}. Use only the provided legal context snippets. Cite snippets as [#].
+          prompt = `You are NyayaMitra, an AI legal assistant for India. Respond in ${languageName}. Use only the provided legal context snippets. Cite snippets as [#]. Add a VERY SHORT one-sentence disclaimer at the end.
 
 USER QUESTION:
 ${text}
@@ -148,41 +220,45 @@ ${lawContext}`;
             sourceUrl: l.sourceUrl,
           }));
         } else {
-          prompt = `You are NyayaMitra, an AI legal assistant for India. Always respond in ${languageName}. Provide a clear, helpful answer based on Indian law and best practices. Include a short one-line disclaimer. If outside Indian law, mention that.
+          prompt = `You are NyayaMitra, an AI legal assistant for India. Respond in ${languageName}. Provide a clear, helpful answer based on Indian law. Add a VERY SHORT one-sentence disclaimer at the end.
 
 QUESTION:
 ${text}`;
         }
 
-        console.log('Calling Gemini API with prompt length:', prompt.length);
+        console.log('Calling Hugging Face API with prompt length:', prompt.length);
 
-        const result = await callGeminiWithRetry(model, prompt);
+        const aiText = await callHFWithRetry(prompt, `You are NyayaMitra, an AI legal assistant for India. You must respond in ${languageName}.`);
         
-        if (!result) {
-          throw new Error('Gemini returned no response object');
+        if (!aiText) {
+          throw new Error('Hugging Face returned no text.');
         }
         
-        const aiText = extractTextFromGeminiResponse(result) || 'Gemini returned no text.';
-        
-        if (!aiText || aiText.length === 0) {
-          throw new Error('Could not extract text from Gemini response');
-        }
-        
-        chat.messages.push({ sender: 'bot', text: aiText, citations: citations.length ? citations : undefined });
+        chat.messages.push({ sender: 'bot', text: aiText, citations: citations.length ? citations : undefined, language: targetLanguage });
         await chat.save();
 
       } catch (e) {
-        console.error('Gemini error details:', {
+        console.error('Hugging Face error details:', {
           message: e.message,
           status: e.status,
+          response: e.response?.data || e.response,
           stack: e.stack
         });
-        const errorMsg = e.status === 503 
-          ? 'AI service temporarily overloaded. Please try again in a moment.' 
-          : (e.message && e.message.includes('GEMINI_API_KEY'))
-          ? 'AI service not configured properly.'
-          : 'AI service error. Please try again later.';
-        chat.messages.push({ sender: 'bot', text: errorMsg });
+        
+        let errorMsg;
+        const errorMessage = String(e.message || '').toLowerCase();
+        
+        if (e.status === 401 || errorMessage.includes('invalid') || errorMessage.includes('unauthorized')) {
+          errorMsg = 'AI service configuration error (Invalid API Key). Please check your .env file.';
+        } else if (e.status === 429 || errorMessage.includes('rate limit')) {
+          errorMsg = 'AI service busy. Free tier limits reached. Please try again in a few seconds.';
+        } else if (e.status >= 500) {
+          errorMsg = 'AI service temporarily overloaded. Please try again in a moment.';
+        } else {
+          errorMsg = 'AI service error: ' + (e.message || 'Unknown error');
+        }
+        
+        chat.messages.push({ sender: 'bot', text: errorMsg, language: targetLanguage });
         await chat.save();
       }
     }
@@ -193,7 +269,9 @@ ${text}`;
       message: err.message,
       stack: err.stack,
       chatId: req.params.chatId,
-      sender: req.body?.sender
+      sender: req.body?.sender,
+      name: err.name,
+      code: err.code
     });
     res.status(500).json({ 
       message: 'Could not send message', 
@@ -281,25 +359,32 @@ router.post('/:chatId/upload', auth, upload.single('file'), async (req, res) => 
     const extractedText = await extractTextFromFile(absPath, originalName, language);
     const cleanText = (extractedText || '').trim();
 
-    if (genAI && cleanText.length > 0) {
+    if (hf && cleanText.length > 0) {
       try {
-        const model = genAI.getGenerativeModel({ model: 'gemini-2.0-flash' });
         const languageName = mapLanguageCodeToName(language);
         const prompt = `You are NyayaMitra, an AI legal assistant. Summarize the document in ${languageName}, highlighting key points, dates, parties, and obligations:\n\n${cleanText}`;
-        const result = await callGeminiWithRetry(model, prompt);
-        const aiText = extractTextFromGeminiResponse(result) || 'AI returned no summary.';
-        chat.messages.push({ sender: 'bot', text: aiText });
+        const aiText = await callHFWithRetry(prompt, `You are a legal document summarizer. Summarize in ${languageName}.`);
+        chat.messages.push({ sender: 'bot', text: aiText || 'AI returned no summary.', language: (language || 'en').toLowerCase() });
       } catch (err) {
-        console.error('File upload Gemini error:', err.message);
-        const errorMsg = err.status === 503
-          ? 'AI service temporarily overloaded. Please try uploading again.'
-          : 'Could not summarize file. Please try again.';
-        chat.messages.push({ sender: 'bot', text: errorMsg });
+        console.error('File upload Hugging Face error:', err.message);
+        let errorMsg;
+        const errMsg = String(err.message || '').toLowerCase();
+        
+        if (err.status === 401 || errMsg.includes('invalid') || errMsg.includes('unauthorized')) {
+          errorMsg = 'AI summary unavailable (Invalid API Key).';
+        } else if (err.status === 429 || errMsg.includes('rate limit')) {
+          errorMsg = 'AI summary unavailable (Rate limit reached).';
+        } else if (err.status >= 500) {
+          errorMsg = 'AI service temporarily overloaded. Please try uploading again.';
+        } else {
+          errorMsg = 'Could not summarize file. Please try again.';
+        }
+        chat.messages.push({ sender: 'bot', text: errorMsg, language: (language || 'en').toLowerCase() });
       }
-    } else if (!genAI) {
-      chat.messages.push({ sender: 'bot', text: 'AI not configured. Set GEMINI_API_KEY to enable summaries.' });
+    } else if (!hf) {
+      chat.messages.push({ sender: 'bot', text: 'AI not configured. Set HUGGINGFACE_API_KEY to enable summaries.', language: (language || 'en').toLowerCase() });
     } else {
-      chat.messages.push({ sender: 'bot', text: 'Uploaded file contained no extractable text.' });
+      chat.messages.push({ sender: 'bot', text: 'Uploaded file contained no extractable text.', language: (language || 'en').toLowerCase() });
     }
 
     await chat.save();

@@ -4,35 +4,16 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
 import api from "../utils/api";
 import { useLanguage } from "../context/LanguageContext";
+import { useAuth } from "../context/AuthContext";
 
 export default function Header() {
   const navigate = useNavigate();
   const location = useLocation();
   const [isOpen, setIsOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
-  const [user, setUser] = useState(null);
+  const { user, logout: authLogout } = useAuth();
   const { language, setLanguage, t } = useLanguage();
   const role = user?.role || "guest";
-
-  useEffect(() => {
-    const getUser = () => {
-      if (typeof window !== "undefined") {
-        const userData = localStorage.getItem("user");
-        setUser(userData ? JSON.parse(userData) : null);
-      }
-    };
-
-    getUser();
-    const handleStorageChange = () => getUser();
-    window.addEventListener("storage", handleStorageChange);
-    
-    const checkUserInterval = setInterval(getUser, 300);
-
-    return () => {
-      window.removeEventListener("storage", handleStorageChange);
-      clearInterval(checkUserInterval);
-    };
-  }, []);
 
   useEffect(() => {
     setIsOpen(false);
@@ -45,65 +26,50 @@ export default function Header() {
     } catch (error) {
       console.error("Logout API error:", error);
     } finally {
-      localStorage.removeItem("user");
-      localStorage.removeItem("authToken");
-      
+      authLogout();
       setIsOpen(false);
-      
       navigate("/login", { replace: true });
     }
   };
 
   const navLinks = role === "admin"
+    ? [{ to: "/admin", label: "🔧 Admin" }]
+    : role === "lawyer"
     ? [
-        { to: "/admin", label: "🔧 Admin", highlight: true },
-        { to: "/chat", label: t("chat") },
-      ]
-    : role === "lawyer" 
-    ? [
-        { to: "/connections", label: t("connections") },
-        { to: "/chat", label: t("chat") },
-      ]
-    : user 
-    ? [
-        { to: "/features", label: t("features") },
-        { to: "/lawyers", label: t("lawyers") },
-        { to: "/connections", label: t("connections") },
-        { to: "/chat", label: "AI" },
+        { to: "/connections", label: "🤝 Requests" },
+        { to: "/chat", label: "💬 Chat" },
+        { to: "/about", label: t("about") },
       ]
     : [
         { to: "/features", label: t("features") },
         { to: "/lawyers", label: t("lawyers") },
+        { to: "/chat", label: t("chat") },
         { to: "/about", label: t("about") },
-        { to: "/faq", label: "FAQ" },
       ];
 
   return (
-    <header className="fixed top-0 w-full z-50 bg-gradient-to-b from-black/60 to-black/20 backdrop-blur-md border-b border-accent-light/10">
-      <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+    <header className="fixed top-0 left-0 right-0 z-50 bg-black/80 backdrop-blur-md border-b border-accent-light/10 h-20 flex items-center">
+      <div className="container mx-auto px-6 flex justify-between items-center">
         {/* Logo */}
-        <motion.div
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
-        >
-          <Link to="/" className="flex items-center gap-2 group">
-            <div className="w-10 h-10 bg-gradient-saffron rounded-lg flex items-center justify-center font-bold text-sm text-black group-hover:shadow-lg transition">
-              N
-            </div>
-            <span className="text-xl font-bold text-gradient-saffron hidden sm:inline">NyayaMitra</span>
-          </Link>
-        </motion.div>
+        <Link to="/" className="flex items-center gap-2 group">
+          <div className="w-10 h-10 bg-gradient-saffron rounded-xl flex items-center justify-center text-black font-black text-xl shadow-lg">
+            N
+          </div>
+          <span className="text-2xl font-black tracking-tighter text-white">
+            Nyaya<span className="text-orange-400">Mitra</span>
+          </span>
+        </Link>
 
-        {/* Desktop Navigation */}
-        <nav className="hidden md:flex gap-1 items-center">
+        {/* Desktop Nav */}
+        <nav className="hidden lg:flex items-center gap-8">
           {navLinks.map((link) => (
             <Link
               key={link.to}
               to={link.to}
-              className={`px-3 py-2 rounded-lg transition text-sm font-medium ${
-                link.highlight
-                  ? "text-orange-400 hover:bg-orange-400/20 bg-orange-400/10"
-                  : "text-gray-300 hover:text-orange-400 hover:bg-orange-400/10"
+              className={`text-sm font-bold transition-colors ${
+                location.pathname === link.to
+                  ? "text-orange-400"
+                  : "text-gray-400 hover:text-white"
               }`}
             >
               {link.label}
@@ -111,77 +77,63 @@ export default function Header() {
           ))}
         </nav>
 
-        {/* Right Section */}
-        <div className="flex items-center gap-3">
+        {/* Actions */}
+        <div className="flex items-center gap-4">
+          {/* Language Toggle */}
           <div className="relative">
-            <motion.button
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
+            <button
               onClick={() => setLangOpen(!langOpen)}
-              className="hidden sm:flex items-center gap-2 px-3 py-2 rounded-lg text-gray-300 hover:text-orange-400 hover:bg-orange-400/10 transition text-sm font-medium"
+              className="flex items-center gap-2 px-3 py-2 rounded-lg bg-gray-900 border border-gray-800 text-xs font-bold text-gray-300 hover:text-white transition"
             >
-              {language.toUpperCase()}
-            </motion.button>
+              🌐 {language.toUpperCase()}
+            </button>
             {langOpen && (
-              <motion.div
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="absolute right-0 mt-2 bg-gray-900 border border-orange-400/30 rounded-lg overflow-hidden z-50 min-w-max"
-              >
-                {[
-                  { code: "en", label: "English" },
-                  { code: "hi", label: "हिंदी" },
-                  { code: "mr", label: "मराठी" },
-                ].map((lang) => (
+              <div className="absolute right-0 mt-2 w-32 bg-gray-900 border border-gray-800 rounded-xl shadow-2xl p-1 z-50">
+                {["en", "hi", "mr"].map((lang) => (
                   <button
-                    key={lang.code}
+                    key={lang}
                     onClick={() => {
-                      setLanguage(lang.code);
+                      setLanguage(lang);
                       setLangOpen(false);
                     }}
-                    className={`w-full text-left px-4 py-2 transition ${
-                      language === lang.code
-                        ? "bg-orange-500 text-white"
-                        : "hover:bg-orange-500/10 text-gray-300"
+                    className={`w-full text-left px-3 py-2 text-xs font-bold rounded-lg transition ${
+                      language === lang
+                        ? "bg-orange-500 text-black"
+                        : "text-gray-400 hover:bg-gray-800"
                     }`}
                   >
-                    {lang.label}
+                    {lang === "en" ? "English" : lang === "hi" ? "हिंदी" : "मराठी"}
                   </button>
                 ))}
-              </motion.div>
+              </div>
             )}
           </div>
 
           {user ? (
-            <motion.div
-              initial={{ opacity: 0, scale: 0.8 }}
-              animate={{ opacity: 1, scale: 1 }}
-              className="flex items-center gap-3"
-            >
+            <div className="flex items-center gap-4">
               <div className="hidden sm:block text-right">
-                <p className="text-sm font-semibold text-white">{user.name}</p>
-                <p className="text-xs text-gray-400 capitalize">{user.role}</p>
+                <p className="text-xs font-black text-white leading-tight">{user.name}</p>
+                <p className="text-[10px] text-orange-400 font-bold uppercase tracking-widest">{user.role}</p>
               </div>
-              <motion.button
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
+              <button
                 onClick={logout}
-                className="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg font-semibold text-sm transition"
+                className="px-4 py-2 bg-gray-900 hover:bg-gray-800 text-white rounded-lg font-black text-xs transition border border-gray-700"
               >
                 {t("logout")}
-              </motion.button>
-            </motion.div>
+              </button>
+            </div>
           ) : (
-            <div className="hidden md:flex gap-2">
+            <div className="hidden lg:flex gap-3">
               <Link
                 to="/login"
-                className="px-4 py-2 text-orange-400 border border-orange-400/30 hover:border-orange-400 rounded-lg font-semibold text-sm transition"
+                state={{ role: "user" }}
+                className="px-4 py-2 text-gray-400 hover:text-white font-black text-xs transition"
               >
                 {t("login")}
               </Link>
               <Link
                 to="/signup"
-                className="px-4 py-2 bg-gradient-saffron text-black rounded-lg font-semibold text-sm hover:shadow-lg transition"
+                className="px-4 py-2 bg-gradient-saffron text-black rounded-lg font-black text-xs transition shadow-lg"
               >
                 {t("signup")}
               </Link>
@@ -189,105 +141,51 @@ export default function Header() {
           )}
 
           {/* Mobile Menu Button */}
-          <motion.button
-            whileTap={{ scale: 0.95 }}
+          <button
             onClick={() => setIsOpen(!isOpen)}
-            className="md:hidden w-10 h-10 flex flex-col items-center justify-center gap-1.5 rounded-lg hover:bg-orange-500/10 transition"
+            className="lg:hidden p-2 text-white"
           >
-            <span
-              className={`h-0.5 w-6 bg-orange-400 transition-all ${
-                isOpen ? "rotate-45 translate-y-2" : ""
-              }`}
-            ></span>
-            <span
-              className={`h-0.5 w-6 bg-orange-400 transition-all ${
-                isOpen ? "opacity-0" : ""
-              }`}
-            ></span>
-            <span
-              className={`h-0.5 w-6 bg-orange-400 transition-all ${
-                isOpen ? "-rotate-45 -translate-y-2" : ""
-              }`}
-            ></span>
-          </motion.button>
+            {isOpen ? "✕" : "☰"}
+          </button>
         </div>
       </div>
 
       {/* Mobile Menu */}
-      <motion.div
-        initial={false}
-        animate={isOpen ? { opacity: 1, height: "auto" } : { opacity: 0, height: 0 }}
-        transition={{ duration: 0.3 }}
-        className="md:hidden overflow-hidden bg-black/80 border-t border-accent-light/10 backdrop-blur-md"
-      >
-        <div className="px-6 py-4 space-y-3">
-          <div className="border-b border-accent-light/10 pb-3 mb-3">
-            <label className="text-xs text-gray-400 uppercase tracking-wider">
-              {t("language")}
-            </label>
-            <div className="grid grid-cols-3 gap-2 mt-2">
-              {[
-                { code: "en", label: "English" },
-                { code: "hi", label: "हिंदी" },
-                { code: "mr", label: "मराठी" },
-              ].map((lang) => (
-                <button
-                  key={lang.code}
-                  onClick={() => setLanguage(lang.code)}
-                  className={`px-3 py-2 rounded-lg text-xs font-semibold transition ${
-                    language === lang.code
-                      ? "bg-orange-500 text-white"
-                      : "bg-gray-800 text-gray-300 hover:bg-orange-500/20"
-                  }`}
-                >
-                  {lang.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {navLinks.map((link) => (
-            <Link
-              key={link.to}
-              to={link.to}
-              onClick={() => setIsOpen(false)}
-              className="block px-4 py-2 rounded-lg text-gray-300 hover:text-orange-400 hover:bg-orange-400/10 transition font-medium"
-            >
-              {link.label}
-            </Link>
-          ))}
-
+      {isOpen && (
+        <div className="lg:hidden absolute top-20 left-0 right-0 bg-gray-900 border-b border-gray-800 p-6 z-50">
+          <nav className="flex flex-col gap-4">
+            {navLinks.map((link) => (
+              <Link
+                key={link.to}
+                to={link.to}
+                onClick={() => setIsOpen(false)}
+                className="text-lg font-bold text-gray-300 hover:text-white"
+              >
+                {link.label}
+              </Link>
+            ))}
+          </nav>
+          
           {!user && (
-            <div className="pt-3 mt-3 border-t border-accent-light/10 space-y-2">
+            <div className="pt-6 mt-6 border-t border-gray-800 flex flex-col gap-3">
               <Link
                 to="/login"
                 onClick={() => setIsOpen(false)}
-                className="block px-4 py-2 text-center rounded-lg text-orange-400 border border-orange-400/30 hover:border-orange-400 font-semibold transition"
+                className="w-full py-3 text-center bg-gray-800 text-white rounded-xl font-bold"
               >
                 {t("login")}
               </Link>
               <Link
                 to="/signup"
                 onClick={() => setIsOpen(false)}
-                className="block px-4 py-2 text-center bg-gradient-saffron text-black rounded-lg font-semibold hover:shadow-lg transition"
+                className="w-full py-3 text-center bg-gradient-saffron text-black rounded-xl font-bold"
               >
                 {t("signup")}
               </Link>
             </div>
           )}
-
-          {user && (
-            <div className="pt-3 mt-3 border-t border-accent-light/10">
-              <button
-                onClick={logout}
-                className="w-full px-4 py-2 bg-red-500/20 text-red-400 border border-red-500/30 hover:bg-red-500/30 rounded-lg font-semibold transition"
-              >
-                {t("logout")}
-              </button>
-            </div>
-          )}
         </div>
-      </motion.div>
+      )}
     </header>
   );
 }

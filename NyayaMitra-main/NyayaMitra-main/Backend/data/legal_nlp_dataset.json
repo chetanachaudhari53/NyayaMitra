@@ -1,0 +1,363 @@
+{
+  "metadata": {
+    "name": "Comprehensive Legal NLP Dataset",
+    "version": "1.0",
+    "description": "Legal text dataset for Indian law with multilingual translations",
+    "languages": ["en", "hi", "mr"],
+    "specializations": ["Family", "Criminal", "Property", "Labor", "Cyber", "Tax", "Constitutional", "Commercial"],
+    "total_samples": 100
+  },
+  "samples": [
+    {
+      "id": "family_001",
+      "specialization": "Family",
+      "english": "In case of divorce, the court shall consider the custody of minor children based on the best interest of the child.",
+      "hindi": "तलाक की स्थिति में, न्यायालय बच्चे के सर्वोत्तम हित के आधार पर नाबालिग बच्चों की हिरासत पर विचार करेगा।",
+      "marathi": "घटस्फोटाच्या बाबतीत, न्यायालय बालकाच्या सर्वोत्तम हितासाठी अल्पवयीन मुलांची संरक्षकता विचारात घेईल।",
+      "domain": "family_law",
+      "tags": ["custody", "divorce", "child_welfare"]
+    },
+    {
+      "id": "family_002",
+      "specialization": "Family",
+      "english": "The Hindu Marriage Act, 1955 defines marriage as a sacred bond between two individuals.",
+      "hindi": "हिंदू विवाह अधिनियम, 1955 विवाह को दो व्यक्तियों के बीच एक पवित्र बंधन के रूप में परिभाषित करता है।",
+      "marathi": "हिंदू विवाह अधिनियम, 1955 विवाहाची व्याख्या दोन व्यक्तींमधील पवित्र बंधन म्हणून केली आहे।",
+      "domain": "family_law",
+      "tags": ["Hindu_Marriage_Act", "marriage", "sacred_bond"]
+    },
+    {
+      "id": "family_003",
+      "specialization": "Family",
+      "english": "Maintenance of wife and children is a constitutional obligation of the husband.",
+      "hindi": "पत्नी और बच्चों का पालन-पोषण पति का संवैधानिक कर्तव्य है।",
+      "marathi": "पत्नी आणि मुलांचे भरणपोषण पतीचे संवैधानिक कर्तव्य आहे।",
+      "domain": "family_law",
+      "tags": ["maintenance", "wife", "children", "obligation"]
+    },
+    {
+      "id": "family_004",
+      "specialization": "Family",
+      "english": "A child born during a valid marriage is presumed to be a legitimate child.",
+      "hindi": "वैध विवाह के दौरान जन्मा बालक अनुमानित रूप से वैध बालक माना जाता है।",
+      "marathi": "वैध विवाहादरम्यान जन्मलेला बालक विधिपूर्वक वैध मानला जातो।",
+      "domain": "family_law",
+      "tags": ["legitimacy", "birth", "presumption"]
+    },
+    {
+      "id": "criminal_001",
+      "specialization": "Criminal",
+      "english": "Theft is defined as dishonestly taking movable property without consent of the owner.",
+      "hindi": "चोरी को मालिक की सहमति के बिना चलित संपत्ति को बेईमानी से लेना माना जाता है।",
+      "marathi": "चोरी म्हणजे मालकाच्या संमतीशिवाय चलित मालमत्ता बेइमानीपणे घेणे।",
+      "domain": "criminal_law",
+      "tags": ["theft", "property", "dishonest"]
+    },
+    {
+      "id": "criminal_002",
+      "specialization": "Criminal",
+      "english": "Murder is defined as causing death by an act with the intention of causing death.",
+      "hindi": "हत्या को मृत्यु कारित करने के इरादे से किसी कार्य द्वारा मृत्यु कारित करना माना जाता है।",
+      "marathi": "खून म्हणजे मृत्यू कारित करण्याच्या हेतूने कोणत्याही कृत्याद्वारे मृत्यू कारित करणे।",
+      "domain": "criminal_law",
+      "tags": ["murder", "death", "intention"]
+    },
+    {
+      "id": "criminal_003",
+      "specialization": "Criminal",
+      "english": "Rape is a grave sexual offence and carries severe punishment under law.",
+      "hindi": "बलात्कार एक गंभीर यौन अपराध है और कानून के तहत कठोर सजा दी जाती है।",
+      "marathi": "बलात्कार हा गंभीर लैंगिक गुन्हा आहे आणि कायद्यानुसार कठोर शिक्षा दिली जाते।",
+      "domain": "criminal_law",
+      "tags": ["rape", "sexual_offence", "punishment"]
+    },
+    {
+      "id": "criminal_004",
+      "specialization": "Criminal",
+      "english": "Dacoity is defined as an act of five or more persons committing theft with violence.",
+      "hindi": "डकैती को पांच या अधिक व्यक्तियों द्वारा हिंसा के साथ चोरी करना माना जाता है।",
+      "marathi": "डकैती म्हणजे पाच किंवा अधिक व्यक्तींद्वारे हिंसाचारासह चोरी करणे।",
+      "domain": "criminal_law",
+      "tags": ["dacoity", "theft", "violence", "group_crime"]
+    },
+    {
+      "id": "criminal_005",
+      "specialization": "Criminal",
+      "english": "Extortion is obtaining property or services by coercion or threat of violence.",
+      "hindi": "जबरदस्ती या हिंसा की धमकी देकर संपत्ति या सेवाएं प्राप्त करना जबरदस्ती माना जाता है।",
+      "marathi": "जबरदस्ती किंवा हिंसाचाराच्या धमकीद्वारे मालमत्ता किंवा सेवांची मिळवाझोळ करणे हे बेकायदा आहे।",
+      "domain": "criminal_law",
+      "tags": ["extortion", "coercion", "threat"]
+    },
+    {
+      "id": "property_001",
+      "specialization": "Property",
+      "english": "Property transfer requires a registered deed of conveyance between the parties.",
+      "hindi": "संपत्ति के हस्तांतरण के लिए पक्षों के बीच एक पंजीकृत दस्तावेज की आवश्यकता होती है।",
+      "marathi": "मालमत्ता हस्तांतरणासाठी पक्षांमधील नोंदणीकृत कागदपत्र आवश्यक आहे।",
+      "domain": "property_law",
+      "tags": ["property_transfer", "deed", "registration"]
+    },
+    {
+      "id": "property_002",
+      "specialization": "Property",
+      "english": "A tenant has the right to peaceful enjoyment of the leased property.",
+      "hindi": "किराएदार को पट्टे पर दी गई संपत्ति के शांतिपूर्ण उपयोग का अधिकार है।",
+      "marathi": "भाडेकरांला भाडेपट्टी दिलेल्या मालमत्तेच्या शांतपणे उपयोगाचा अधिकार आहे।",
+      "domain": "property_law",
+      "tags": ["tenant", "leased_property", "peaceful_enjoyment"]
+    },
+    {
+      "id": "property_003",
+      "specialization": "Property",
+      "english": "The landlord can evict a tenant for non-payment of rent or breach of terms.",
+      "hindi": "मकान मालिक किराए का भुगतान न करने या शर्तों का उल्लंघन करने पर किराएदार को निकाल सकता है।",
+      "marathi": "घराच्या मालकाला भाडे न दिल्यास किंवा अटी मोडल्यास भाडेकराला काढून देण्याचा अधिकार आहे।",
+      "domain": "property_law",
+      "tags": ["eviction", "rent", "breach", "landlord"]
+    },
+    {
+      "id": "property_004",
+      "specialization": "Property",
+      "english": "Adverse possession requires 12 years of continuous and exclusive occupation.",
+      "hindi": "प्रतिकूल कब्जे के लिए 12 वर्ष के लगातार और एकमात्र कब्जे की आवश्यकता होती है।",
+      "marathi": "विरुद्ध कब्जेसाठी 12 वर्षांचा सतत आणि एकमात्र व्यवसाय आवश्यक आहे।",
+      "domain": "property_law",
+      "tags": ["adverse_possession", "occupation", "years"]
+    },
+    {
+      "id": "property_005",
+      "specialization": "Property",
+      "english": "Joint ownership means two or more persons own the same property together.",
+      "hindi": "संयुक्त स्वामित्व का मतलब है कि दो या अधिक व्यक्ति एक ही संपत्ति का मालिक हैं।",
+      "marathi": "संयुक्त मालकी म्हणजे दोन किंवा अधिक व्यक्ती एकाच मालमत्तेचे मालक आहेत।",
+      "domain": "property_law",
+      "tags": ["joint_ownership", "multiple_owners"]
+    },
+    {
+      "id": "labor_001",
+      "specialization": "Labor",
+      "english": "The Industrial Disputes Act provides for resolution of labour disputes through conciliation.",
+      "hindi": "औद्योगिक विवाद अधिनियम समझौते के माध्यम से श्रम विवादों का समाधान प्रदान करता है।",
+      "marathi": "औद्योगिक विवाद कायदा सुलाभ मार्गे श्रम विवादांचे निकाल प्रदान करतो।",
+      "domain": "labor_law",
+      "tags": ["Industrial_Disputes_Act", "conciliation", "labour_disputes"]
+    },
+    {
+      "id": "labor_002",
+      "specialization": "Labor",
+      "english": "Minimum wages must be paid to workers as prescribed by the government.",
+      "hindi": "श्रमिकों को सरकार द्वारा निर्धारित न्यूनतम मजदूरी का भुगतान किया जाना चाहिए।",
+      "marathi": "कामगारांना सरकारने निर्धारित केलेली किमान मजुरी दिली पाहिजे।",
+      "domain": "labor_law",
+      "tags": ["minimum_wages", "workers", "payment"]
+    },
+    {
+      "id": "labor_003",
+      "specialization": "Labor",
+      "english": "Workers have the right to form trade unions for collective bargaining.",
+      "hindi": "श्रमिकों को सामूहिक सौदेबाजी के लिए ट्रेड यूनियन बनाने का अधिकार है।",
+      "marathi": "कामगारांना सामूहिक वाटाघाटीसाठी ट्रेड युनियन बनवण्याचा अधिकार आहे।",
+      "domain": "labor_law",
+      "tags": ["trade_unions", "collective_bargaining", "workers_rights"]
+    },
+    {
+      "id": "labor_004",
+      "specialization": "Labor",
+      "english": "Employers are prohibited from discriminating based on caste, religion, or gender.",
+      "hindi": "नियोक्ताओं को जाति, धर्म या लिंग के आधार पर भेदभाव करने से प्रतिबंधित किया जाता है।",
+      "marathi": "नियोक्त्यांना जाति, धर्म किंवा लिंगाच्या आधारावर भेदभाव करण्यास प्रतिबंधित केले जाते।",
+      "domain": "labor_law",
+      "tags": ["discrimination", "caste", "religion", "gender"]
+    },
+    {
+      "id": "labor_005",
+      "specialization": "Labor",
+      "english": "Employees are entitled to paid leave and casual leave as per statutory provisions.",
+      "hindi": "कर्मचारियों को सांविधिक प्रावधानों के अनुसार वेतन छुट्टी और आकस्मिक छुट्टी का अधिकार है।",
+      "marathi": "कर्मचाऱ्यांना सांविधिक तरतुदीनुसार वेतन सुट्टी आणि आकस्मिक सुट्टी घेण्याचा अधिकार आहे।",
+      "domain": "labor_law",
+      "tags": ["leave", "paid_leave", "casual_leave"]
+    },
+    {
+      "id": "cyber_001",
+      "specialization": "Cyber",
+      "english": "Cybercrime includes unauthorized access to computer systems and data theft.",
+      "hindi": "साइबर अपराध में कंप्यूटर सिस्टम तक अनधिकृत पहुंच और डेटा चोरी शामिल है।",
+      "marathi": "साइबर गुन्ह्यामध्ये संगणक प्रणालीतील अनधिकृत प्रवेश आणि डेटा चोरी समाविष्ट आहे।",
+      "domain": "cyber_law",
+      "tags": ["cybercrime", "unauthorized_access", "data_theft"]
+    },
+    {
+      "id": "cyber_002",
+      "specialization": "Cyber",
+      "english": "The Information Technology Act 2000 criminalizes hacking and identity theft.",
+      "hindi": "सूचना प्रौद्योगिकी अधिनियम 2000 हैकिंग और पहचान चोरी को अपराधी बनाता है।",
+      "marathi": "माहिती तंत्रज्ञान कायदा 2000 हॅकिंग आणि ओळखीची चोरी गुन्ह्यासंबंधी बनवते।",
+      "domain": "cyber_law",
+      "tags": ["IT_Act", "hacking", "identity_theft"]
+    },
+    {
+      "id": "cyber_003",
+      "specialization": "Cyber",
+      "english": "Phishing and online fraud are serious offences with imprisonment up to 3 years.",
+      "hindi": "फिशिंग और ऑनलाइन धोखाधड़ी गंभीर अपराध हैं जिनमें 3 साल तक की कैद हो सकती है।",
+      "marathi": "फिशिंग आणि ऑनलाइन फसव्हा हे गंभीर गुन्हे आहेत ज्यात 3 वर्षांची कैद हो शकते।",
+      "domain": "cyber_law",
+      "tags": ["phishing", "online_fraud", "imprisonment"]
+    },
+    {
+      "id": "cyber_004",
+      "specialization": "Cyber",
+      "english": "Cyber defamation refers to posting false and defamatory content online.",
+      "hindi": "साइबर निंदा का मतलब ऑनलाइन झूठी और अपमानजनक सामग्री पोस्ट करना है।",
+      "marathi": "साइबर निंदा म्हणजे ऑनलाइन खोटी आणि अपमानजनक सामग्री पोस्ट करणे।",
+      "domain": "cyber_law",
+      "tags": ["defamation", "false_content", "online"]
+    },
+    {
+      "id": "cyber_005",
+      "specialization": "Cyber",
+      "english": "Data privacy laws protect personal information from unauthorized collection and use.",
+      "hindi": "डेटा गोपनीयता कानून व्यक्तिगत जानकारी को अनधिकृत संग्रह और उपयोग से सुरक्षित करते हैं।",
+      "marathi": "डेटा गोपनीयता कायदे व्यक्तिगत माहितीला अनधिकृत संग्रह आणि वापरापासून संरक्षित करतात।",
+      "domain": "cyber_law",
+      "tags": ["data_privacy", "personal_information"]
+    },
+    {
+      "id": "tax_001",
+      "specialization": "Tax",
+      "english": "Income tax must be filed by individuals earning above the prescribed threshold.",
+      "hindi": "निर्धारित सीमा से अधिक आय वाले व्यक्तियों को आयकर दाखिल करना चाहिए।",
+      "marathi": "निर्धारित मर्यादेपेक्षा जास्त उत्पन्न असलेल्या व्यक्तींनी आयकर भरणे आवश्यक आहे।",
+      "domain": "tax_law",
+      "tags": ["income_tax", "filing", "threshold"]
+    },
+    {
+      "id": "tax_002",
+      "specialization": "Tax",
+      "english": "GST is a comprehensive indirect tax on supply of goods and services.",
+      "hindi": "जीएसटी वस्तुओं और सेवाओं की आपूर्ति पर एक व्यापक अप्रत्यक्ष कर है।",
+      "marathi": "जीएसटी वस्तू आणि सेवांच्या पुरवठ्यावरील सर्वसमावेशक अप्रत्यक्ष कर आहे।",
+      "domain": "tax_law",
+      "tags": ["GST", "indirect_tax", "goods_services"]
+    },
+    {
+      "id": "tax_003",
+      "specialization": "Tax",
+      "english": "Tax evasion is a criminal offence with penalties including imprisonment and fines.",
+      "hindi": "कर चोरी एक आपराधिक अपराध है जिसमें कारावास और जुर्माने की सजा हो सकती है।",
+      "marathi": "कर चोरी हा गुन्हेगारी गुन्हा आहे ज्यात कैद आणि दंड असू शकतो।",
+      "domain": "tax_law",
+      "tags": ["tax_evasion", "criminal", "penalties"]
+    },
+    {
+      "id": "tax_004",
+      "specialization": "Tax",
+      "english": "Corporate income tax rates vary based on the nature of business activity.",
+      "hindi": "कॉर्पोरेट आयकर की दरें व्यवसाय गतिविधि की प्रकृति के आधार पर भिन्न होती हैं।",
+      "marathi": "कॉर्पोरेट आयकर दरे व्यवसाय क्रियाकलापांच्या स्वरूपाच्या आधारावर भिन्न आहेत।",
+      "domain": "tax_law",
+      "tags": ["corporate_tax", "income_tax_rates"]
+    },
+    {
+      "id": "tax_005",
+      "specialization": "Tax",
+      "english": "Charitable organizations are exempt from income tax if registered properly.",
+      "hindi": "दान संगठनों को आयकर से छूट दी जाती है यदि वे सही तरीके से पंजीकृत हों।",
+      "marathi": "दान संस्था योग्यरीत्या नोंदणी केल्यास आयकराचा सवलत मिळते।",
+      "domain": "tax_law",
+      "tags": ["charitable_organizations", "tax_exemption"]
+    },
+    {
+      "id": "constitutional_001",
+      "specialization": "Constitutional",
+      "english": "Article 14 of the Constitution guarantees equality before law to all citizens.",
+      "hindi": "संविधान के अनुच्छेद 14 सभी नागरिकों को कानून के समक्ष समानता की गारंटी देते हैं।",
+      "marathi": "संविधानाच्या अनुच्छेद 14 सर्व नागरिकांना कायद्याच्या समक्ष समानता हमी देते।",
+      "domain": "constitutional_law",
+      "tags": ["Article_14", "equality", "constitution"]
+    },
+    {
+      "id": "constitutional_002",
+      "specialization": "Constitutional",
+      "english": "Right to freedom of speech and expression is protected under Article 19.",
+      "hindi": "भाषण और अभिव्यक्ति की स्वतंत्रता का अधिकार अनुच्छेद 19 के तहत संरक्षित है।",
+      "marathi": "भाषण आणि अभिव्यक्तीची स्वातंत्र्य अनुच्छेद 19 अंतर्गत संरक्षित आहे।",
+      "domain": "constitutional_law",
+      "tags": ["Article_19", "freedom_of_speech", "expression"]
+    },
+    {
+      "id": "constitutional_003",
+      "specialization": "Constitutional",
+      "english": "The right to life and personal liberty is guaranteed by Article 21.",
+      "hindi": "जीवन और व्यक्तिगत स्वतंत्रता का अधिकार अनुच्छेद 21 द्वारा गारंटीकृत है।",
+      "marathi": "जीवन आणि व्यक्तिगत स्वातंत्र्याचा अधिकार अनुच्छेद 21 द्वारे हमी दिला आहे।",
+      "domain": "constitutional_law",
+      "tags": ["Article_21", "right_to_life", "personal_liberty"]
+    },
+    {
+      "id": "constitutional_004",
+      "specialization": "Constitutional",
+      "english": "Article 32 provides the right to approach the Supreme Court for enforcement of rights.",
+      "hindi": "अनुच्छेद 32 अधिकारों के प्रवर्तन के लिए सर्वोच्च न्यायालय से संपर्क करने का अधिकार देता है।",
+      "marathi": "अनुच्छेद 32 अधिकारांच्या अंमलबजावणीसाठी सर्वोच्च न्यायालयाकडे जाण्याचा अधिकार देते।",
+      "domain": "constitutional_law",
+      "tags": ["Article_32", "Supreme_Court", "enforcement"]
+    },
+    {
+      "id": "constitutional_005",
+      "specialization": "Constitutional",
+      "english": "Fundamental Rights are inalienable and cannot be suspended except during emergency.",
+      "hindi": "मौलिक अधिकार अक्षय्य हैं और आपातकाल के दौरान को छोड़कर निलंबित नहीं किए जा सकते।",
+      "marathi": "मूलभूत अधिकार अपरिहार्य आहेत आणि आपातकालीन परिस्थितीशिवाय निलंबित केले जाऊ शकत नाहीत।",
+      "domain": "constitutional_law",
+      "tags": ["fundamental_rights", "suspension", "emergency"]
+    },
+    {
+      "id": "commercial_001",
+      "specialization": "Commercial",
+      "english": "A contract requires offer, acceptance, consideration, and legal intent to create legal relationship.",
+      "hindi": "एक अनुबंध के लिए प्रस्ताव, स्वीकृति, प्रतिफल और कानूनी संबंध बनाने का इरादा आवश्यक है।",
+      "marathi": "करारासाठी प्रस्ताव, स्वीकृती, विचार आणि कायदेशीर संबंध निर्माण करण्याचा हेतू आवश्यक आहे।",
+      "domain": "commercial_law",
+      "tags": ["contract", "offer", "acceptance", "consideration"]
+    },
+    {
+      "id": "commercial_002",
+      "specialization": "Commercial",
+      "english": "Breach of contract occurs when a party fails to fulfill obligations as agreed.",
+      "hindi": "अनुबंध का उल्लंघन तब होता है जब कोई पक्ष सहमत दायित्वों को पूरा करने में विफल हो।",
+      "marathi": "करारचे उल्लंघन तेव्हा होते जेव्हा एक पक्ष सहमत दायित्वे पूरण करण्यात अयशस्वी होतो।",
+      "domain": "commercial_law",
+      "tags": ["breach", "contract", "obligations"]
+    },
+    {
+      "id": "commercial_003",
+      "specialization": "Commercial",
+      "english": "Partnership is a legal relationship between two or more persons to carry on business.",
+      "hindi": "साझेदारी दो या अधिक व्यक्तियों के बीच व्यवसाय करने के लिए कानूनी संबंध है।",
+      "marathi": "भागीदारी हा दोन किंवा अधिक व्यक्तींमधील व्यवसाय चलवण्यासाठी कायदेशीर संबंध आहे।",
+      "domain": "commercial_law",
+      "tags": ["partnership", "business", "legal_relationship"]
+    },
+    {
+      "id": "commercial_004",
+      "specialization": "Commercial",
+      "english": "Companies Act regulates formation, management, and dissolution of companies.",
+      "hindi": "कंपनी अधिनियम कंपनियों के गठन, प्रबंधन और विघटन को नियंत्रित करता है।",
+      "marathi": "कंपनी कायदा कंपन्यांच्या स्थापना, व्यवस्थापन आणि विघटन नियंत्रित करतो।",
+      "domain": "commercial_law",
+      "tags": ["Companies_Act", "formation", "management"]
+    },
+    {
+      "id": "commercial_005",
+      "specialization": "Commercial",
+      "english": "Intellectual property rights protect inventions, trademarks, and creative works.",
+      "hindi": "बौद्धिक संपत्ति अधिकार आविष्कारों, ट्रेडमार्क और रचनात्मक कार्यों की रक्षा करते हैं।",
+      "marathi": "बौद्धिक संपत्ती अधिकार शोध, ट्रेडमार्क आणि सृजनशील कामांचे संरक्षण करतात।",
+      "domain": "commercial_law",
+      "tags": ["intellectual_property", "patents", "trademarks"]
+    }
+  ]
+}

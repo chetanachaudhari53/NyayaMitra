@@ -1,22 +1,35 @@
 const express = require('express');
 const router = express.Router();
-const { GoogleGenerativeAI } = require('@google/generative-ai');
+const { HfInference } = require('@huggingface/inference');
 const { auth } = require('./users');
 const nlpUtil = require('../utils/nlpUtil');
 const TrainedModel = require('../models/TrainedModel');
 
-const genAI = process.env.GEMINI_API_KEY ? new GoogleGenerativeAI(process.env.GEMINI_API_KEY) : null;
+const rawHFKey = process.env.HUGGINGFACE_API_KEY;
+let hf = null;
+if (rawHFKey && typeof rawHFKey === 'string') {
+  const sanitized = rawHFKey.trim().replace(/^"|"$/g, '');
+  try {
+    hf = new HfInference(sanitized);
+  } catch (e) {
+    console.error('Failed to initialize Hugging Face in nlp router:', e?.message || e);
+    hf = null;
+  }
+}
 
 router.post('/summarize', auth, async (req, res) => {
   try {
     const { text, language = 'en', maxSentences = 5 } = req.body;
     if (!text || text.trim().length === 0) return res.status(400).json({ message: 'Text is required' });
-    if (!genAI) return res.status(503).json({ message: 'AI not configured. Set GEMINI_API_KEY.' });
+    if (!hf) return res.status(503).json({ message: 'AI not configured. Set HUGGINGFACE_API_KEY.' });
 
-    const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
     const prompt = `Summarize the following legal text in ${language}. Limit to about ${maxSentences} sentences. Be clear and neutral.\n\nTEXT:\n${text}`;
-    const result = await model.generateContent(prompt);
-    const summary = result?.response?.text() || '';
+    const response = await hf.chatCompletion({
+      model: "Qwen/Qwen2.5-7B-Instruct",
+      messages: [{ role: "user", content: prompt }]
+    });
+    
+    const summary = response.choices[0].message.content || '';
     return res.json({ summary });
   } catch (err) {
     return res.status(500).json({ message: 'Server error', error: err.message });
@@ -27,12 +40,16 @@ router.post('/entities', auth, async (req, res) => {
   try {
     const { text, language = 'en' } = req.body;
     if (!text || text.trim().length === 0) return res.status(400).json({ message: 'Text is required' });
-    if (!genAI) return res.status(503).json({ message: 'AI not configured. Set GEMINI_API_KEY.' });
+    if (!hf) return res.status(503).json({ message: 'AI not configured. Set HUGGINGFACE_API_KEY.' });
 
-    const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
     const prompt = `Extract legal entities from the text below. Respond ONLY with minified JSON, no markdown, matching this TypeScript type:\n\n type Extracted = { parties: string[]; dates: string[]; statutes: string[]; sections: string[]; obligations: string[]; risks: string[]; };\n\nText language: ${language}.\n\nTEXT:\n${text}`;
-    const result = await model.generateContent(prompt);
-    const raw = result?.response?.text() || '{}';
+    
+    const response = await hf.chatCompletion({
+      model: "Qwen/Qwen2.5-7B-Instruct",
+      messages: [{ role: "user", content: prompt }]
+    });
+
+    const raw = response.choices[0].message.content || '{}';
     let entities;
     try {
       entities = JSON.parse(raw);
@@ -91,7 +108,7 @@ router.post('/translate', auth, async (req, res) => {
   try {
     const { text, targetLanguage = 'hi' } = req.body;
     if (!text || text.trim().length === 0) return res.status(400).json({ message: 'Text is required' });
-    if (!genAI) return res.status(503).json({ message: 'Translation not available. Set GEMINI_API_KEY.' });
+    if (!hf) return res.status(503).json({ message: 'Translation not available. Set HUGGINGFACE_API_KEY.' });
 
     const result = await nlpUtil.translateToIndianLanguage(text, targetLanguage);
 

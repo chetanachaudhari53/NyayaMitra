@@ -6,7 +6,7 @@ const baseURL = import.meta.env.MODE === 'development' ? '/api' : 'http://localh
 const api = axios.create({
   baseURL,
   withCredentials: true, // Important for sending/receiving cookies
-  timeout: 15000,
+  timeout: 60000,
   headers: {
     'Content-Type': 'application/json',
     'Accept': 'application/json'

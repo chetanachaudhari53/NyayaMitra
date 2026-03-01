@@ -8,6 +8,7 @@ const ChatSchema = new mongoose.Schema({
       sender: { type: String, enum: ['user', 'lawyer', 'bot'], required: true },
       text: { type: String },
       fileUrl: { type: String },
+      language: { type: String, enum: ['en', 'hi', 'mr'], default: 'en' },
       citations: [
         {
           lawId: { type: mongoose.Schema.Types.ObjectId, ref: 'Law' },

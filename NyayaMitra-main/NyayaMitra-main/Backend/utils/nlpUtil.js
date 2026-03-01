@@ -1,10 +1,18 @@
-const { GoogleGenerativeAI } = require('@google/generative-ai');
+const { HfInference } = require('@huggingface/inference');
 const fs = require('fs');
 const path = require('path');
 
-const genAI = process.env.GEMINI_API_KEY
-  ? new GoogleGenerativeAI(process.env.GEMINI_API_KEY)
-  : null;
+const rawHFKey = process.env.HUGGINGFACE_API_KEY;
+let hf = null;
+if (rawHFKey && typeof rawHFKey === 'string') {
+  const sanitized = rawHFKey.trim().replace(/^"|"$/g, '');
+  try {
+    hf = new HfInference(sanitized);
+  } catch (e) {
+    console.error('Failed to initialize Hugging Face in nlpUtil:', e?.message || e);
+    hf = null;
+  }
+}
 
 const MODELS_DIR = path.join(__dirname, '../models/nlp');
 
@@ -22,17 +30,23 @@ async function classifyLegalQuery(text, candidates = [
   'environmental law',
   'intellectual property',
 ]) {
-  if (!genAI) {
-    throw new Error('Gemini API not configured. Set GEMINI_API_KEY.');
+  if (!hf) {
+    throw new Error('Hugging Face API not configured. Set HUGGINGFACE_API_KEY.');
   }
 
   try {
-    const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
     const candidatesList = candidates.join(', ');
     const prompt = `Classify this legal query into ONE of these categories: ${candidatesList}. Respond with ONLY a JSON object in this format: {"category": "category_name", "score": 0.95}. The score should be between 0 and 1 indicating your confidence.\n\nQuery: ${text}`;
 
-    const result = await model.generateContent(prompt);
-    const responseText = result?.response?.text() || '{}';
+    const response = await hf.chatCompletion({
+      model: "Qwen/Qwen2.5-7B-Instruct",
+      messages: [
+        { role: "system", content: "You are a legal classification assistant. Respond only in JSON." },
+        { role: "user", content: prompt }
+      ]
+    });
+
+    const responseText = response.choices[0].message.content || '{}';
 
     let parsed;
     try {
@@ -46,7 +60,7 @@ async function classifyLegalQuery(text, candidates = [
       classifications: [{ category: parsed.category, score: parsed.score }],
       topCategory: parsed.category,
       topScore: parsed.score,
-      source: 'gemini',
+      source: 'huggingface',
     };
   } catch (err) {
     console.error('Classification error:', err.message);
@@ -55,16 +69,22 @@ async function classifyLegalQuery(text, candidates = [
 }
 
 async function extractLegalEntities(text) {
-  if (!genAI) {
-    throw new Error('Gemini API not configured. Set GEMINI_API_KEY.');
+  if (!hf) {
+    throw new Error('Hugging Face API not configured. Set HUGGINGFACE_API_KEY.');
   }
 
   try {
-    const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
     const prompt = `Extract legal entities from this text. Respond ONLY with minified JSON matching this structure: { "parties": [], "dates": [], "statutes": [], "sections": [], "obligations": [], "risks": [] }. No markdown, no additional text.\n\nText: ${text}`;
 
-    const result = await model.generateContent(prompt);
-    const raw = result?.response?.text() || '{}';
+    const response = await hf.chatCompletion({
+      model: "Qwen/Qwen2.5-7B-Instruct",
+      messages: [
+        { role: "system", content: "You are a legal entity extraction assistant. Respond only in JSON." },
+        { role: "user", content: prompt }
+      ]
+    });
+
+    const raw = response.choices[0].message.content || '{}';
 
     let entities;
     try {
@@ -83,7 +103,7 @@ async function extractLegalEntities(text) {
 
     return {
       ...entities,
-      source: 'gemini',
+      source: 'huggingface',
     };
   } catch (err) {
     console.error('Entity extraction error:', err.message);
@@ -92,12 +112,11 @@ async function extractLegalEntities(text) {
 }
 
 async function translateToIndianLanguage(text, targetLanguage = 'hi') {
-  if (!genAI) {
-    throw new Error('Gemini API not configured. Set GEMINI_API_KEY.');
+  if (!hf) {
+    throw new Error('Hugging Face API not configured. Set HUGGINGFACE_API_KEY.');
   }
 
   try {
-    const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
     const languageMap = {
       hi: 'Hindi',
       mr: 'Marathi',
@@ -111,12 +130,19 @@ async function translateToIndianLanguage(text, targetLanguage = 'hi') {
     const targetLang = languageMap[targetLanguage] || 'Hindi';
     const prompt = `Translate the following legal text to ${targetLang}. Maintain legal terminology accuracy. Respond ONLY with the translation, no additional text.\n\nText:\n${text}`;
 
-    const result = await model.generateContent(prompt);
+    const response = await hf.chatCompletion({
+      model: "Qwen/Qwen2.5-7B-Instruct",
+      messages: [
+        { role: "system", content: `You are a legal translator to ${targetLang}.` },
+        { role: "user", content: prompt }
+      ]
+    });
+
     return {
       original: text,
-      translated: result?.response?.text() || '',
+      translated: response.choices[0].message.content || '',
       targetLanguage,
-      source: 'gemini',
+      source: 'huggingface',
     };
   } catch (err) {
     console.error('Translation error:', err.message);

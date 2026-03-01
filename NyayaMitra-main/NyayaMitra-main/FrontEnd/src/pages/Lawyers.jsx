@@ -1,271 +1,63 @@
-import React, { useEffect, useState } from "react";
+import React, { useState, useEffect } from "react";
+import { motion } from "framer-motion";
 import api from "../utils/api";
-import { useNavigate } from "react-router-dom";
 import { useLanguage } from "../context/LanguageContext";
 
-const getContent = (en, hi, mr) => {
-  return { en, hi, mr };
-};
-
 export default function Lawyers() {
-  const { language } = useLanguage();
-  const [loadingId, setLoadingId] = useState(null);
-  const [feedback, setFeedback] = useState({});
+  const { t } = useLanguage();
   const [lawyers, setLawyers] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [filterSpecialization, setFilterSpecialization] = useState("All");
-  const navigate = useNavigate();
-
-  const user = typeof window !== "undefined" ? JSON.parse(localStorage.getItem("user") || "null") : null;
+  const [searchTerm, setSearchTerm] = useState("");
 
   useEffect(() => {
-    if (user?.role === "lawyer") {
-      navigate("/connections");
-      return;
-    }
-  }, [user, navigate]);
-
-  const specializations = [
-    { key: "All", label: getContent("All", "सभी", "सर्व") },
-    { key: "Family", label: getContent("Family", "परिवार", "कुटुंब") },
-    { key: "Property", label: getContent("Property", "संपत्ति", "मालमत्ता") },
-    { key: "Tax", label: getContent("Tax", "कर", "कर") },
-    { key: "Criminal", label: getContent("Criminal", "अपराधी", "गुन्हेगारी") },
-    { key: "Labor", label: getContent("Labor", "श्रम", "श्रम") },
-    { key: "Cyber", label: getContent("Cyber", "साइबर", "सायबर") },
-  ];
-
-  useEffect(() => {
-    const load = async () => {
-      setLoading(true);
-      setError("");
+    const fetchLawyers = async () => {
       try {
         const res = await api.get("/users/lawyers");
         setLawyers(res.data.lawyers || []);
-      } catch (err) {
-        setError(err.response?.data?.message || "Could not load lawyers");
-      } finally {
-        setLoading(false);
-      }
+      } catch (err) { console.error(err); } finally { setLoading(false); }
     };
-    load();
+    fetchLawyers();
   }, []);
 
-  const handleConnect = async (lawyer) => {
-    setLoadingId(lawyer._id);
-    setFeedback((f) => ({ ...f, [lawyer._id]: null }));
+  const handleConnect = async (lawyerId) => {
     try {
-      await api.post("/connections/request", { lawyerId: lawyer._id });
-      setFeedback((f) => ({
-        ...f,
-        [lawyer._id]:
-          "✓ Request sent! Go to Connections to start chatting.",
-      }));
-      setTimeout(() => {
-        navigate("/connections");
-      }, 2000);
-    } catch (err) {
-      setFeedback((f) => ({
-        ...f,
-        [lawyer._id]: err.response?.data?.message || "Could not send request",
-      }));
-    } finally {
-      setLoadingId(null);
-    }
+      await api.post("/connections/request", { lawyerId });
+      alert("Request sent!");
+    } catch (err) { alert(err.response?.data?.message || "Failed"); }
   };
 
-  const filteredLawyers =
-    filterSpecialization === "All"
-      ? lawyers
-      : lawyers.filter((l) => {
-          const lawyerSpec = typeof l.specialization === "string" 
-            ? l.specialization 
-            : l.specialization?.[language] || l.specialization?.en;
-          return lawyerSpec === filterSpecialization;
-        });
-
-  const getText = (obj) => obj?.[language] || obj?.en || obj;
-
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-950 via-blue-950 to-gray-950 text-white mt-16">
-      {/* Header */}
-      <div className="pt-20 pb-12 px-6 bg-black/30 border-b border-gray-700/50">
-        <div className="max-w-6xl mx-auto">
-          <h1 className="text-5xl md:text-6xl font-bold mb-4">
-            Verified{" "}
-            <span className="bg-gradient-to-r from-orange-400 to-orange-600 bg-clip-text text-transparent">
-              Legal Experts
-            </span>
-          </h1>
-          <p className="text-xl text-gray-300">
-            Connect with experienced lawyers across India instantly
-          </p>
+    <div className="min-h-screen bg-black pt-24 pb-12 px-6">
+      <div className="container mx-auto max-w-6xl">
+        <header className="mb-12">
+          <h1 className="text-4xl font-black text-white tracking-tighter">Verified <span className="text-gradient-saffron">Lawyers</span></h1>
+          <p className="text-gray-400 font-bold uppercase tracking-widest text-[10px] mt-1">Professional Network Access</p>
+        </header>
+
+        <div className="bg-gray-900 border border-gray-800 p-4 rounded-2xl mb-10 flex gap-4 shadow-xl">
+          <input
+            placeholder="Search expertise..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="flex-1 bg-black border border-gray-800 rounded-xl px-4 py-3 outline-none focus:border-orange-500 transition text-white"
+          />
         </div>
+
+        {loading ? (
+          <div className="text-center py-20 text-gray-600 font-black uppercase tracking-widest text-xs animate-pulse">Syncing Registry...</div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {lawyers.filter(l => l.name.toLowerCase().includes(searchTerm.toLowerCase()) || (l.specialization || "").toLowerCase().includes(searchTerm.toLowerCase())).map((l, i) => (
+              <motion.div key={l._id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} className="bg-gray-900 border border-gray-800 p-8 rounded-[32px] hover:border-orange-500/50 transition-all shadow-2xl group">
+                <div className="w-16 h-16 bg-black rounded-2xl flex items-center justify-center text-2xl mb-6 border border-gray-800 group-hover:scale-110 transition-transform">👨‍⚖️</div>
+                <h3 className="text-xl font-black text-white mb-1">{l.name}</h3>
+                <p className="text-orange-400 text-[10px] font-black uppercase tracking-widest mb-6">{l.specialization || "General"}</p>
+                <button onClick={() => handleConnect(l._id)} className="w-full py-3 bg-white text-black font-black rounded-xl hover:bg-orange-500 transition uppercase text-xs tracking-widest">Connect</button>
+              </motion.div>
+            ))}
+          </div>
+        )}
       </div>
-
-      {/* Filters */}
-      <div className="sticky top-16 py-6 px-6 bg-gradient-to-br from-gray-950 via-blue-950 to-gray-950/95 backdrop-blur-sm z-30 border-b border-gray-700/50">
-        <div className="max-w-6xl mx-auto">
-          <p className="text-sm text-gray-400 mb-4 font-semibold">
-            Filter by specialization:
-          </p>
-          <div className="flex flex-wrap gap-3">
-            {specializations.map((spec) => {
-              const specText = getText(spec.label);
-              return (
-                <button
-                  key={spec.key}
-                  onClick={() => setFilterSpecialization(spec.key)}
-                  className={`px-6 py-2 rounded-full font-semibold transition-all ${
-                    filterSpecialization === spec.key
-                      ? "bg-gradient-to-r from-orange-500 to-orange-600 text-black shadow-lg shadow-orange-500/30"
-                      : "bg-gray-800 text-white border border-gray-600 hover:border-orange-400 hover:text-orange-400"
-                  }`}
-                >
-                  {specText}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-
-      {/* Error State */}
-      {error && (
-        <div className="max-w-6xl mx-auto px-6 py-4 mt-6 bg-red-900/20 border border-red-500/30 text-red-300 rounded-lg">
-          ⚠️ {error}
-        </div>
-      )}
-
-      {/* Loading State */}
-      {loading ? (
-        <div className="max-w-6xl mx-auto px-6 py-20 text-center">
-          <div className="inline-block">
-            <div className="w-12 h-12 border-4 border-orange-400/20 border-t-orange-400 rounded-full animate-spin mb-4"></div>
-            <p className="text-gray-400">Loading lawyers...</p>
-          </div>
-        </div>
-      ) : filteredLawyers.length === 0 ? (
-        <div className="max-w-6xl mx-auto px-6 py-20 text-center">
-          <div className="w-20 h-20 bg-orange-500/10 rounded-full flex items-center justify-center mx-auto mb-4">
-            <span className="text-4xl">🔍</span>
-          </div>
-          <h3 className="text-2xl font-bold mb-2">No lawyers found</h3>
-          <p className="text-gray-400">
-            Try a different specialization or view all lawyers
-          </p>
-        </div>
-      ) : (
-        /* Lawyers Grid */
-        <section className="py-16 px-6 pb-20">
-          <div className="max-w-6xl mx-auto">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-              {filteredLawyers.map((lawyer) => (
-                <div
-                  key={lawyer._id}
-                  className="group bg-gray-900/50 backdrop-blur-sm rounded-2xl overflow-hidden border border-gray-700/50 hover:border-orange-500/50 transition-all hover:-translate-y-2"
-                >
-                  {/* Profile Header */}
-                  <div className="h-24 bg-gradient-to-br from-orange-500/20 to-orange-600/10 relative overflow-hidden border-b border-gray-700/50">
-                    <div className="absolute inset-0 opacity-5">
-                      <div className="w-full h-full bg-gradient-to-br from-orange-400 to-orange-600"></div>
-                    </div>
-                  </div>
-
-                  {/* Profile Info */}
-                  <div className="px-6 pb-6">
-                    <div className="flex items-start mb-4 -mt-10 relative z-10">
-                      <div className="w-20 h-20 bg-gradient-to-br from-orange-400 to-orange-600 rounded-xl flex items-center justify-center text-3xl font-bold shadow-lg border-2 border-gray-900">
-                        {lawyer.name?.charAt(0)?.toUpperCase() || "L"}
-                      </div>
-                    </div>
-
-                    <h3 className="text-xl font-bold mb-1">{lawyer.name || "Lawyer Name"}</h3>
-                    <p className="text-orange-400 font-semibold text-sm mb-2">
-                      {lawyer.specialization || "General Law"}
-                    </p>
-                    <p className="text-gray-400 text-sm mb-4 line-clamp-2">
-                       {lawyer.location || "India"}
-                    </p>
-
-                    {/* Contact Info */}
-                    <div className="bg-gray-800/50 rounded-lg p-3 mb-4 space-y-2 border border-gray-700/50">
-                      {lawyer.email && (
-                        <div className="text-xs text-gray-300">
-                          <span className="text-orange-400 font-semibold">Email:</span>
-                          <br />
-                          <a href={`mailto:${lawyer.email}`} className="text-blue-400 hover:text-blue-300 break-all">
-                            {lawyer.email}
-                          </a>
-                        </div>
-                      )}
-                      {lawyer.phone && (
-                        <div className="text-xs text-gray-300">
-                          <span className="text-orange-400 font-semibold">Phone:</span>
-                          <br />
-                          <a href={`tel:${lawyer.phone}`} className="text-blue-400 hover:text-blue-300">
-                            {lawyer.phone}
-                          </a>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Feedback Message */}
-                    {feedback[lawyer._id] && (
-                      <div
-                        className={`mb-4 p-3 rounded-lg text-sm border ${
-                          feedback[lawyer._id].includes("✓")
-                            ? "bg-green-500/20 text-green-300 border-green-500/30"
-                            : "bg-red-500/20 text-red-300 border-red-500/30"
-                        }`}
-                      >
-                        {feedback[lawyer._id]}
-                      </div>
-                    )}
-
-                    {/* Action Buttons */}
-                    <div className="flex gap-3">
-                      <button
-                        onClick={() => handleConnect(lawyer)}
-                        disabled={loadingId === lawyer._id}
-                        className="flex-1 bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 disabled:opacity-50 disabled:cursor-not-allowed text-black font-bold py-2 px-4 rounded-lg transition-all flex items-center justify-center gap-2"
-                      >
-                        {loadingId === lawyer._id ? (
-                          <>
-                            <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                            Connecting...
-                          </>
-                        ) : (
-                          <>Connect</>
-                        )}
-                      </button>
-                      <button
-                        onClick={() => {
-                          if (lawyer.email) {
-                            window.open(`mailto:${lawyer.email}`, "_blank");
-                          }
-                        }}
-                        className="flex-1 bg-gray-800 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-lg transition-all border border-gray-600"
-                      >
-                        Email
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-          </div>
-        </section>
-      )}
-
-      {/* Footer */}
-      <footer className="border-t border-gray-700/50 py-12 px-6 bg-black/50">
-        <div className="max-w-6xl mx-auto text-center text-gray-500">
-          <p>&copy; {new Date().getFullYear()} NyayaMitra - Your Legal Companion</p>
-        </div>
-      </footer>
     </div>
   );
 }

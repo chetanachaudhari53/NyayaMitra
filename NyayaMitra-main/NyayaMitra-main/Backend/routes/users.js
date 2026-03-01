@@ -52,7 +52,7 @@ router.post("/signup", async (req, res) => {
       location,
       specialization: role === "lawyer" ? specialization : undefined,
       verified: role === "lawyer" ? false : true,
-      lawyerStatus: role === "lawyer" ? "pending" : null,
+      lawyerStatus: role === "lawyer" ? "pending" : undefined,
     });
     await user.save();
     res.status(201).json({ message: "Signup successful. Awaiting admin approval." });
@@ -70,6 +70,17 @@ router.post("/login", async (req, res) => {
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch)
       return res.status(400).json({ message: "Invalid credentials" });
+
+    // prevent lawyers from logging in until admin approval
+    if (user.role === 'lawyer') {
+      if (user.lawyerStatus === 'pending') {
+        return res.status(403).json({ message: 'Lawyer account pending admin approval' });
+      }
+      if (user.lawyerStatus === 'rejected') {
+        return res.status(403).json({ message: 'Lawyer account has been rejected' });
+      }
+    }
+
     const token = jwt.sign({ id: user._id, role: user.role }, JWT_SECRET, {
       expiresIn: "7d",
     });
@@ -82,15 +93,9 @@ router.post("/login", async (req, res) => {
       path: "/",
     });
 
-    res.json({
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        verified: user.verified,
-      },
-    });
+    const userObj = user.toObject();
+    delete userObj.password;
+    res.json({ user: userObj });
   } catch (err) {
     res.status(500).json({ message: "Server error", error: err.message });
   }
@@ -104,6 +109,25 @@ router.get("/auth/me", auth, async (req, res) => {
     res.json({ user });
   } catch (err) {
     res.status(500).json({ message: "Server error", error: err.message });
+  }
+});
+
+// Update current user profile (e.g., language, location, phone, name)
+router.patch('/me', auth, async (req, res) => {
+  try {
+    const allowed = ['name', 'language', 'location', 'phone', 'specialization'];
+    const updates = {};
+    for (const key of allowed) {
+      if (req.body[key] !== undefined) updates[key] = req.body[key];
+    }
+    if (Object.keys(updates).length === 0) {
+      return res.status(400).json({ message: 'No valid fields provided for update' });
+    }
+    const user = await User.findByIdAndUpdate(req.user.id, updates, { new: true }).select('-password');
+    if (!user) return res.status(404).json({ message: 'User not found' });
+    res.json({ message: 'Profile updated', user });
+  } catch (err) {
+    res.status(500).json({ message: 'Server error', error: err.message });
   }
 });
 

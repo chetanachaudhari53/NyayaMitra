@@ -14,12 +14,12 @@ This backend now includes basic NLP features powered by Google Gemini:
    ```bash
    npm install
    ```
-2. Create `.env` in `Backend/`:
-   ```
-   GEMINI_API_KEY=AIzaSyD1ZQT0HfIPvyCwXdrGNwztK9SzmtBPahE
-   MONGODB_URI=mongodb://localhost:27017/NyayaMitra
-   FRONTEND_URL=http://localhost:5173
-   ```
+2. Create `.env` in `Backend/` (do NOT commit your real key):
+  ```
+  GEMINI_API_KEY=your_api_key_here
+  MONGODB_URI=mongodb://localhost:27017/NyayaMitra
+  FRONTEND_URL=http://localhost:5173
+  ```
 3. Run dev server:
    ```bash
    npm start

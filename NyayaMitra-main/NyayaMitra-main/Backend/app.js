@@ -9,14 +9,22 @@ const fs = require("fs");
 const Law = require("./models/Law");
 // make sure this is at the very top
 
-const { GoogleGenerativeAI } = require("@google/generative-ai");
+const { HfInference } = require("@huggingface/inference");
 
-// Initialize Gemini AI
-const genAI = process.env.GEMINI_API_KEY
-  ? new GoogleGenerativeAI(process.env.GEMINI_API_KEY)
-  : null;
+// Initialize Hugging Face AI (sanitize env var to handle accidental quotes/spaces)
+const rawHFKey = process.env.HUGGINGFACE_API_KEY;
+let hf = null;
+if (rawHFKey && typeof rawHFKey === 'string') {
+  const sanitized = rawHFKey.trim().replace(/^"|"$/g, '');
+  try {
+    hf = new HfInference(sanitized);
+  } catch (e) {
+    console.error('Failed to initialize Hugging Face:', e?.message || e);
+    hf = null;
+  }
+}
 
-if (!genAI) console.warn("GEMINI_API_KEY is missing. AI responses disabled.");
+if (!hf) console.warn("HUGGINGFACE_API_KEY missing/invalid. AI responses disabled.");
 
 var indexRouter = require("./routes/index");
 var usersRouter = require("./routes/users");
@@ -85,8 +93,12 @@ mongoose.connection.on("connected", () => {
   app.set('mongoConnected', true);
 });
 
+// Allow health checks and auth endpoints to proceed even if DB is down; other routes will fail naturally
 app.use((req, res, next) => {
-  if (!mongoose.connection.readyState) {
+  const allowedWithoutDB = ['/', '/users/login', '/users/signup'];
+  const isAllowed = allowedWithoutDB.some(path => req.path === path);
+  
+  if (!isAllowed && !mongoose.connection.readyState) {
     return res.status(503).json({ error: "Database unavailable. Please ensure MongoDB is running." });
   }
   next();

@@ -17,8 +17,8 @@ services:
       - MONGODB_URI=mongodb://mongo:27017/NyayaMitra
       - FRONTEND_URL=http://localhost:5173
       # Set your Gemini API key to enable AI answers and summaries
-      # 
-      - GEMINI_API_KEY="AIzaSyD1ZQT0HfIPvyCwXdrGNwztK9SzmtBPahE"
+      # Replace with your key in your deployment environment; do NOT commit secrets to Git.
+      - GEMINI_API_KEY="YOUR_GEMINI_API_KEY_HERE"
     command: sh -c "npm install && node ./bin/www"
     ports:
       - "3000:3000"

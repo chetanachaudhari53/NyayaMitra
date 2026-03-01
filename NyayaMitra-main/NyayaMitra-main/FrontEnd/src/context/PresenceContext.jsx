@@ -1,28 +1,57 @@
-import React, { createContext, useContext, useState, useCallback } from "react";
+import React, { createContext, useContext, useState, useCallback, useMemo } from "react";
 
-const PresenceContext = createContext();
+const PresenceStateContext = createContext();
+const PresenceActionsContext = createContext();
 
-// eslint-disable-next-line react-refresh/only-export-components
-export const usePresence = () => {
-  const context = useContext(PresenceContext);
+export const usePresenceState = () => {
+  const context = useContext(PresenceStateContext);
   if (!context) {
-    throw new Error("usePresence must be used within PresenceProvider");
+    throw new Error("usePresenceState must be used within PresenceProvider");
   }
   return context;
+};
+
+export const usePresenceActions = () => {
+  const context = useContext(PresenceActionsContext);
+  if (!context) {
+    throw new Error("usePresenceActions must be used within PresenceProvider");
+  }
+  return context;
+};
+
+export const usePresence = () => {
+  const state = usePresenceState();
+  const actions = usePresenceActions();
+  return useMemo(() => ({ ...state, ...actions }), [state, actions]);
 };
 
 export const PresenceProvider = ({ children }) => {
   const [presence, setPresence] = useState({});
 
   const updatePresence = useCallback((userId, data) => {
-    setPresence((prev) => ({
-      ...prev,
-      [userId]: {
-        ...prev[userId],
-        ...data,
-        lastUpdated: new Date().getTime(),
-      },
-    }));
+    if (!userId) return;
+    
+    setPresence((prev) => {
+      const existing = prev[userId];
+      
+      // Throttle updates: If last update was less than 30 seconds ago AND status/name haven't changed, skip
+      const now = new Date().getTime();
+      if (existing && 
+          existing.status === data.status && 
+          existing.name === data.name && 
+          (now - (existing.lastUpdated || 0) < 30000)) {
+        return prev;
+      }
+      
+      return {
+        ...prev,
+        [userId]: {
+          ...prev[userId],
+          ...data,
+          lastUpdated: now,
+        },
+      };
+    });
   }, []);
 
   const setOnline = useCallback((userId, userData = {}) => {
@@ -34,63 +63,46 @@ export const PresenceProvider = ({ children }) => {
   }, [updatePresence]);
 
   const setOffline = useCallback((userId) => {
+    if (!userId) return;
     setPresence((prev) => ({
       ...prev,
       [userId]: {
         ...prev[userId],
         status: "offline",
         lastSeen: new Date().getTime(),
+        lastUpdated: new Date().getTime(),
       },
     }));
   }, []);
 
-  const getPresence = useCallback((userId) => {
-    return presence[userId] || {
-      status: "offline",
-      lastSeen: null,
+  const stateValue = useMemo(() => {
+    const getPresence = (userId) => presence[userId] || { status: "offline", lastSeen: null };
+    const isOnline = (userId) => presence[userId]?.status === "online";
+    
+    const getLastSeen = (userId) => {
+      const userPresence = presence[userId];
+      if (!userPresence || !userPresence.lastSeen) return null;
+      const diff = new Date().getTime() - userPresence.lastSeen;
+      if (diff < 60000) return "now";
+      if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`;
+      if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`;
+      return `${Math.floor(diff / 86400000)}d ago`;
     };
+
+    return { presence, getPresence, isOnline, getLastSeen };
   }, [presence]);
 
-  const getLastSeen = useCallback((userId) => {
-    const userPresence = presence[userId];
-    if (!userPresence) return null;
-
-    const lastSeen = userPresence.lastSeen;
-    if (!lastSeen) return null;
-
-    const now = new Date().getTime();
-    const diff = now - lastSeen;
-
-    if (diff < 60000) {
-      return "now";
-    } else if (diff < 3600000) {
-      const minutes = Math.floor(diff / 60000);
-      return `${minutes}m ago`;
-    } else if (diff < 86400000) {
-      const hours = Math.floor(diff / 3600000);
-      return `${hours}h ago`;
-    } else {
-      const days = Math.floor(diff / 86400000);
-      return `${days}d ago`;
-    }
-  }, [presence]);
-
-  const isOnline = useCallback((userId) => {
-    const userPresence = presence[userId];
-    return userPresence?.status === "online";
-  }, [presence]);
-
-  const value = {
-    presence,
+  const actionsValue = useMemo(() => ({
     updatePresence,
     setOnline,
     setOffline,
-    getPresence,
-    getLastSeen,
-    isOnline,
-  };
+  }), [updatePresence, setOnline, setOffline]);
 
   return (
-    <PresenceContext.Provider value={value}>{children}</PresenceContext.Provider>
+    <PresenceStateContext.Provider value={stateValue}>
+      <PresenceActionsContext.Provider value={actionsValue}>
+        {children}
+      </PresenceActionsContext.Provider>
+    </PresenceStateContext.Provider>
   );
 };

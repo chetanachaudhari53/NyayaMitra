@@ -58,13 +58,31 @@ io.on('connection', (socket) => {
     console.log(`Lawyer ${lawyerId} left room`);
   });
 
-  socket.on('join', async ({ room }) => {
+  socket.on('join', async ({ room, userId }) => {
+    if (!room) return;
     socket.join(room);
+    socket.data.room = room;
+    socket.data.userId = userId;
     console.log(`Socket ${socket.id} joined room ${room}`);
     try {
       const conn = await Connection.findById(room);
       if (conn && conn.messages) {
         socket.emit('chat-history', conn.messages);
+        // Mark messages as delivered when receiver joins
+        if (userId) {
+          let changed = false;
+          for (let i = 0; i < conn.messages.length; i++) {
+            const m = conn.messages[i];
+            if (String(m.receiverId) === String(userId) && m.status !== 'read') {
+              conn.messages[i].status = 'delivered';
+              changed = true;
+            }
+          }
+          if (changed) {
+            await conn.save();
+            io.to(room).emit('messages-status-update', { room, messages: conn.messages });
+          }
+        }
       }
     } catch (err) {
       console.log(`Info: Invalid/demo room ID: ${room}`);
@@ -81,13 +99,59 @@ io.on('connection', (socket) => {
       try {
         const conn = await Connection.findById(msg.room);
         if (conn) {
-          conn.messages.push({ sender: msg.sender, text: msg.text });
+          conn.messages.push({
+            sender: msg.sender || "Unknown",
+            senderId: msg.senderId || null,
+            receiverId: msg.receiverId || null,
+            text: msg.text,
+            status: "sent",
+          });
           await conn.save();
-          io.to(msg.room).emit('chat', { sender: msg.sender, text: msg.text, createdAt: new Date() });
+          io.to(msg.room).emit('chat', {
+            sender: msg.sender || "Unknown",
+            senderId: msg.senderId || null,
+            receiverId: msg.receiverId || null,
+            text: msg.text,
+            status: "sent",
+            createdAt: new Date(),
+          });
         }
       } catch (err) {
         console.log(`Info: Invalid/demo room ID: ${msg.room}`);
       }
+    }
+  });
+
+  socket.on('typing', ({ room, userId, name }) => {
+    if (!room) return;
+    io.to(room).emit('typing', { room, userId, name });
+  });
+
+  socket.on('stop-typing', ({ room, userId }) => {
+    if (!room) return;
+    io.to(room).emit('stop-typing', { room, userId });
+  });
+
+  socket.on('mark-read', async ({ room, userId }) => {
+    if (!room || !userId) return;
+    try {
+      const conn = await Connection.findById(room);
+      if (!conn) return;
+      let changed = false;
+      for (let i = 0; i < conn.messages.length; i++) {
+        const m = conn.messages[i];
+        if (String(m.receiverId) === String(userId) && m.status !== 'read') {
+          conn.messages[i].status = 'read';
+          conn.messages[i].readAt = new Date();
+          changed = true;
+        }
+      }
+      if (changed) {
+        await conn.save();
+        io.to(room).emit('messages-status-update', { room, messages: conn.messages });
+      }
+    } catch (err) {
+      console.log('mark-read error:', err.message);
     }
   });
 });
